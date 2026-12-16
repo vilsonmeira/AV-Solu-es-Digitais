@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Licenças — Painel do Administrador | AV Soluções Digitais</title>
+<style>
+:root{--navy:#07152e;--blue:#1769e0;--cyan:#21c7e8;--ink:#17243a;--muted:#66758b;--bg:#f3f6fb;--line:#e1e8f2;--gold:#f5b82e;--green:#128c4a;--red:#c62828;--amber:#9a6500}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+.wrap{width:min(680px,94%);margin:auto;padding-bottom:48px}
+header{background:linear-gradient(120deg,#06142d,#0b2b59 62%,#075b93);color:#fff;padding:22px 0 30px;margin-bottom:20px}
+.brand{display:flex;align-items:center;gap:12px;font-weight:850;letter-spacing:.4px}
+.mark{width:46px;height:46px;border-radius:14px;background:linear-gradient(140deg,#35d5f3,#1769e0);display:grid;place-items:center;font-size:20px;font-weight:950;flex-shrink:0}
+.brand small{display:block;font-size:11px;color:#b9d8f5;font-weight:600;letter-spacing:1.5px}
+h1{font-size:clamp(26px,6vw,36px);margin:22px 0 6px;line-height:1.15}
+header p{color:#d4e2f2;margin:0;line-height:1.55}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 8px 24px #102d5010;margin-bottom:18px}
+.card h2{margin:0 0 6px;font-size:20px}
+.card .sub{color:var(--muted);font-size:14px;line-height:1.55;margin:0 0 16px}
+label{display:block;font-weight:700;font-size:14px;margin:14px 0 6px}
+input,select{width:100%;padding:13px 12px;border:1px solid #cbd7e6;border-radius:11px;font:inherit;font-size:16px;background:#fff;color:var(--ink)}
+input:focus,select:focus{outline:3px solid #21c7e855;border-color:var(--blue)}
+.btn{border:0;border-radius:11px;padding:14px 18px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;font:inherit;text-decoration:none;text-align:center}
+.btn:disabled{opacity:.55;cursor:wait}
+.primary{background:linear-gradient(110deg,#2bd0e9,#2874ed);color:#061a37;width:100%;margin-top:18px;font-size:16px}
+.light{background:#fff;color:var(--blue);border:1px solid var(--line)}
+.wa{background:#16a34a;color:#fff}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row .btn{flex:1;min-width:150px}
+.price{background:#fff8e7;border:1px solid #f3d99a;color:#72500a;padding:12px 15px;border-radius:12px;font-size:14px;margin-top:16px;line-height:1.5}
+.price b{font-size:18px}
+.msg{display:none;padding:12px 15px;border-radius:12px;font-size:14px;line-height:1.5;margin-top:14px}
+.msg.show{display:block}
+.msg.err{background:#fdecec;border:1px solid #f3b8b8;color:#8c1d1d}
+.msg.ok{background:#e7f7ee;border:1px solid #a9dfc0;color:#0d5c31}
+.hidden{display:none!important}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.topbar .who{font-size:14px;color:var(--muted)}
+.topbar .who b{color:var(--ink);display:block;font-size:15px}
+.result{text-align:center;border:2px dashed var(--cyan);background:#f0fbfe}
+.result .lbl{font-size:12px;font-weight:900;letter-spacing:1.6px;text-transform:uppercase;color:var(--blue)}
+.code{font-size:clamp(30px,9vw,46px);font-weight:950;letter-spacing:2px;margin:10px 0 4px;word-break:break-all;color:var(--navy);font-family:ui-monospace,Menlo,Consolas,monospace}
+.result .meta{color:var(--muted);font-size:14px;margin:0 0 18px;line-height:1.55}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+.stat{background:#f7fafd;border:1px solid var(--line);border-radius:13px;padding:13px;text-align:center}
+.stat b{font-size:24px;display:block}
+.stat small{color:var(--muted);font-size:12px}
+.item{border:1px solid var(--line);border-radius:14px;padding:15px;margin-bottom:11px;background:#fff}
+.item .head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}
+.item b.nome{font-size:16px}
+.item .app{color:var(--muted);font-size:13px;margin-top:2px}
+.item .detalhes{color:var(--muted);font-size:13px;line-height:1.65;margin-top:9px}
+.badge{display:inline-block;border-radius:30px;padding:5px 11px;font-size:12px;font-weight:900;white-space:nowrap}
+.b-wait{background:#fff0bd;color:var(--amber)}
+.b-active{background:#d9f4e4;color:var(--green)}
+.b-expired{background:#fdecec;color:var(--red)}
+.empty{color:var(--muted);text-align:center;padding:22px 10px;line-height:1.6}
+.denied{text-align:center;padding:34px 22px}
+.denied .ico{font-size:46px}
+.denied h2{margin:12px 0 8px}
+.denied p{color:var(--muted);line-height:1.6;margin:0 0 20px}
+footer{text-align:center;color:#8fa0b8;font-size:12px;padding:10px}
+footer a{color:var(--blue);font-weight:700;text-decoration:none}
+@media(max-width:480px){.card{padding:18px}.stats{gap:7px}.stat b{font-size:20px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap" style="padding-bottom:0">
+    <div class="brand"><span class="mark">AV</span><span>AV SOLUÇÕES DIGITAIS<small>AMÉRICO &amp; VILSON</small></span></div>
+    <h1>🔑 Licenças</h1>
+    <p>Painel do administrador para gerar códigos de ativação dos aplicativos.</p>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- Carregando -->
+  <section class="card" id="viewLoading">
+    <p class="empty">Verificando acesso…</p>
+  </section>
+
+  <!-- Login -->
+  <section class="card hidden" id="viewLogin">
+    <h2>Entrar</h2>
+    <p class="sub">Área restrita ao administrador. Entre com seu e-mail e senha.</p>
+    <form id="loginForm">
+      <label for="loginEmail">E-mail</label>
+      <input id="loginEmail" type="email" autocomplete="username" required placeholder="seu@email.com">
+      <label for="loginPass">Senha</label>
+      <input id="loginPass" type="password" autocomplete="current-password" required placeholder="Sua senha">
+      <button class="btn primary" type="submit" id="loginBtn">Entrar no painel</button>
+      <div class="msg err" id="loginMsg" role="alert"></div>
+    </form>
+  </section>
+
+  <!-- Acesso negado -->
+  <section class="card denied hidden" id="viewDenied">
+    <div class="ico">⛔</div>
+    <h2>Acesso negado</h2>
+    <p>Esta conta não é a do administrador de licenças.<br>Saia e entre com a conta do administrador.</p>
+    <button class="btn light" onclick="sair()">Sair desta conta</button>
+  </section>
+
+  <!-- Painel -->
+  <div class="hidden" id="viewPanel">
+    <div class="topbar">
+      <div class="who">Administrador<b id="adminEmail"></b></div>
+      <button class="btn light" onclick="sair()">Sair</button>
+    </div>
+
+    <section class="card">
+      <h2>Gerar novo código</h2>
+      <p class="sub">Preencha os dados do cliente e toque em gerar. O código vale a partir do dia em que o cliente ativar no aplicativo.</p>
+      <form id="genForm">
+        <label for="fApp">Aplicativo</label>
+        <select id="fApp" required>
+          <option value="atendivox">🏥 ATENDIVOX</option>
+          <option value="hortifruti">🥬 Hortifruti PDV</option>
+          <option value="territorios">🗺️ Controle de Territórios</option>
+          <option value="carrinho">🛒 Carrinho de Publicação</option>
+        </select>
+
+        <label for="fCliente">Nome do cliente</label>
+        <input id="fCliente" type="text" required maxlength="120" placeholder="Ex.: Clínica Vida Nova" autocomplete="off">
+
+        <label for="fTelefone">WhatsApp do cliente <span style="font-weight:400;color:var(--muted)">(opcional, com DDD)</span></label>
+        <input id="fTelefone" type="tel" inputmode="tel" maxlength="20" placeholder="Ex.: (11) 99999-9999" autocomplete="off">
+
+        <label for="fDias">Dias de licença</label>
+        <input id="fDias" type="number" min="1" max="3650" step="1" value="30" required>
+
+        <div class="price">💰 Preço sugerido: <b id="priceValue">R$ 5,00</b> <span id="priceNote">(R$ 5,00 por 30 dias)</span></div>
+
+        <button class="btn primary" type="submit" id="genBtn">🔑 Gerar código</button>
+        <div class="msg err" id="genMsg" role="alert"></div>
+      </form>
+    </section>
+
+    <section class="card result hidden" id="resultCard">
+      <div class="lbl">Código gerado</div>
+      <div class="code" id="resultCode"></div>
+      <p class="meta" id="resultMeta"></p>
+      <div class="row">
+        <button class="btn light" id="copyBtn" onclick="copiarCodigo()">📋 Copiar código</button>
+        <a class="btn wa" id="waBtn" href="#" target="_blank" rel="noopener">💬 Enviar no WhatsApp</a>
+      </div>
+      <div class="msg ok" id="copyMsg"></div>
+    </section>
+
+    <section class="card">
+      <div class="topbar" style="margin-bottom:6px">
+        <h2 style="margin:0">Códigos gerados</h2>
+        <button class="btn light" id="refreshBtn" onclick="carregarLista()">↻ Atualizar</button>
+      </div>
+      <p class="sub">Acompanhe quais códigos já foram ativados e quando vencem.</p>
+      <div class="stats">
+        <div class="stat"><b id="stWait">–</b><small>⏳ Aguardando uso</small></div>
+        <div class="stat"><b id="stActive">–</b><small>✅ Ativos</small></div>
+        <div class="stat"><b id="stExpired">–</b><small>⛔ Vencidos</small></div>
+      </div>
+      <div class="msg err" id="listMsg" role="alert"></div>
+      <div id="list"><p class="empty">Carregando códigos…</p></div>
+    </section>
+  </div>
+
+</main>
+<footer>AV Soluções Digitais · <a href="index.html">Voltar ao site</a></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL = 'https://zeejleodbzmtvtowwhaq.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_vMyY7rBOPp2blqEnrkRZJQ_NDuQ1btd'; // chave publicável (segura no frontend)
+const ADMIN_EMAIL = 'vilsonmeira33@gmail.com';
+const APPS = {
+  atendivox:   '🏥 ATENDIVOX',
+  hortifruti:  '🥬 Hortifruti PDV',
+  territorios: '🗺️ Controle de Territórios',
+  carrinho:    '🛒 Carrinho de Publicação'
+};
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money = v => Number(v || 0).toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
+let ultimoCodigo = null;
+
+function mostrar(view) {
+  ['viewLoading','viewLogin','viewDenied','viewPanel'].forEach(v => $(v).classList.toggle('hidden', v !== view));
+}
+function showMsg(id, texto) {
+  const el = $(id);
+  el.textContent = texto || '';
+  el.classList.toggle('show', !!texto);
+}
+function fmtData(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  return isNaN(d) ? '—' : d.toLocaleDateString('pt-BR');
+}
+function fmtDataHora(iso) {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  return isNaN(d) ? '—' : d.toLocaleString('pt-BR', {dateStyle:'short', timeStyle:'short'});
+}
+// RPC pode devolver o objeto direto ou dentro de um array
+function unwrap(data) { return Array.isArray(data) ? (data[0] ?? null) : data; }
+function erroRpc(data, error) {
+  if (error) return error.message || 'Erro de comunicação com o servidor.';
+  const d = unwrap(data);
+  if (!d || d.ok === false) return (d && (d.mensagem || d.erro || d.message)) || 'Não foi possível concluir. Tente novamente.';
+  return null;
+}
+
+/* ---------- Sessão / acesso ---------- */
+async function verificarSessao() {
+  const { data } = await sb.auth.getSession();
+  aplicarSessao(data?.session?.user || null);
+}
+function aplicarSessao(user) {
+  if (!user) { mostrar('viewLogin'); return; }
+  if ((user.email || '').toLowerCase() !== ADMIN_EMAIL) { mostrar('viewDenied'); return; }
+  $('adminEmail').textContent = user.email;
+  mostrar('viewPanel');
+  carregarLista();
+}
+sb.auth.onAuthStateChange((_event, session) => aplicarSessao(session?.user || null));
+
+$('loginForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  showMsg('loginMsg', '');
+  const btn = $('loginBtn');
+  btn.disabled = true; btn.textContent = 'Entrando…';
+  const { data, error } = await sb.auth.signInWithPassword({
+    email: $('loginEmail').value.trim(),
+    password: $('loginPass').value
+  });
+  btn.disabled = false; btn.textContent = 'Entrar no painel';
+  if (error) { showMsg('loginMsg', 'Não foi possível entrar. Confira o e-mail e a senha.'); return; }
+  aplicarSessao(data.user);
+});
+
+async function sair() {
+  await sb.auth.signOut();
+  $('loginPass').value = '';
+  mostrar('viewLogin');
+}
+
+/* ---------- Preço sugerido ---------- */
+function atualizarPreco() {
+  const dias = Math.max(1, parseInt($('fDias').value, 10) || 30);
+  $('priceValue').textContent = money(5 * dias / 30);
+  $('priceNote').textContent = dias === 30 ? '(R$ 5,00 por 30 dias)' : `(proporcional a R$ 5,00 por 30 dias, para ${dias} dias)`;
+}
+$('fDias').addEventListener('input', atualizarPreco);
+atualizarPreco();
+
+/* ---------- Gerar código ---------- */
+$('genForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  showMsg('genMsg', '');
+  const app = $('fApp').value;
+  const cliente = $('fCliente').value.trim();
+  const dias = parseInt($('fDias').value, 10);
+  if (!cliente) { showMsg('genMsg', 'Informe o nome do cliente.'); return; }
+  if (!dias || dias < 1) { showMsg('genMsg', 'Informe a quantidade de dias (mínimo 1).'); return; }
+
+  const btn = $('genBtn');
+  btn.disabled = true; btn.textContent = 'Gerando…';
+  const { data, error } = await sb.rpc('licenca_gerar_codigo', {
+    p_app: app, p_cliente: cliente, p_dias: dias
+  });
+  btn.disabled = false; btn.textContent = '🔑 Gerar código';
+
+  const erro = erroRpc(data, error);
+  if (erro) { showMsg('genMsg', erro); return; }
+
+  const r = unwrap(data);
+  ultimoCodigo = { codigo: r.codigo, app: r.app || app, dias: r.dias || dias, cliente };
+  $('resultCode').textContent = r.codigo;
+  $('resultMeta').innerHTML =
+    esc(APPS[ultimoCodigo.app] || ultimoCodigo.app) + ' · ' + esc(cliente) +
+    '<br>Licença de <b>' + esc(ultimoCodigo.dias) + ' dias</b>, contados a partir da ativação no aplicativo.';
+  montarLinkWhatsApp();
+  showMsg('copyMsg', '');
+  $('resultCard').classList.remove('hidden');
+  $('resultCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  carregarLista();
+});
+
+function montarLinkWhatsApp() {
+  if (!ultimoCodigo) return;
+  const texto =
+    `Olá, ${ultimoCodigo.cliente}! 👋\n\n` +
+    `Seu código de ativação do ${APPS[ultimoCodigo.app] || ultimoCodigo.app} é:\n\n` +
+    `🔑 *${ultimoCodigo.codigo}*\n\n` +
+    `Licença de ${ultimoCodigo.dias} dias, contados a partir da ativação. ` +
+    `É só abrir o aplicativo e digitar o código na tela de ativação.\n\n` +
+    `Qualquer dúvida, estou à disposição! — AV Soluções Digitais`;
+  let fone = $('fTelefone').value.replace(/\D/g, '');
+  if (fone.length === 10 || fone.length === 11) fone = '55' + fone;
+  $('waBtn').href = fone.length >= 12
+    ? `https://wa.me/${fone}?text=${encodeURIComponent(texto)}`
+    : `https://api.whatsapp.com/send?text=${encodeURIComponent(texto)}`;
+}
+$('fTelefone').addEventListener('input', montarLinkWhatsApp);
+
+async function copiarCodigo() {
+  if (!ultimoCodigo) return;
+  try {
+    await navigator.clipboard.writeText(ultimoCodigo.codigo);
+  } catch (_) {
+    const ta = document.createElement('textarea');
+    ta.value = ultimoCodigo.codigo;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    ta.remove();
+  }
+  showMsg('copyMsg', '✅ Código copiado: ' + ultimoCodigo.codigo);
+}
+
+/* ---------- Lista de códigos ---------- */
+function statusDe(c) {
+  const agora = new Date();
+  if (!c.usado_em) return { tipo: 'wait', rotulo: '⏳ Aguardando uso' };
+  if (c.ativo && c.expira_em && new Date(c.expira_em) > agora)
+    return { tipo: 'active', rotulo: '✅ Ativo até ' + fmtData(c.expira_em) };
+  return { tipo: 'expired', rotulo: '⛔ Vencido' + (c.expira_em ? ' em ' + fmtData(c.expira_em) : '') };
+}
+
+async function carregarLista() {
+  showMsg('listMsg', '');
+  const btn = $('refreshBtn');
+  btn.disabled = true;
+  const { data, error } = await sb.rpc('licenca_listar');
+  btn.disabled = false;
+
+  const erro = erroRpc(data, error);
+  if (erro) {
+    showMsg('listMsg', 'Não foi possível carregar a lista: ' + erro);
+    $('list').innerHTML = '';
+    return;
+  }
+  const codigos = unwrap(data)?.codigos || [];
+  let wait = 0, active = 0, expired = 0;
+  const html = codigos.map(c => {
+    const st = statusDe(c);
+    if (st.tipo === 'wait') wait++; else if (st.tipo === 'active') active++; else expired++;
+    return '<div class="item">' +
+      '<div class="head"><div><b class="nome">' + esc(c.cliente || 'Cliente sem nome') + '</b>' +
+      '<div class="app">' + esc(APPS[c.app] || c.app || '') + ' · ' + esc(c.dias) + ' dias</div></div>' +
+      '<span class="badge b-' + st.tipo + '">' + esc(st.rotulo) + '</span></div>' +
+      '<div class="detalhes">Gerado em ' + fmtDataHora(c.criado_em) +
+      (c.usado_em ? '<br>Ativado em ' + fmtDataHora(c.usado_em) : '<br>Ainda não ativado') +
+      (c.expira_em ? '<br>Vence em ' + fmtData(c.expira_em) : '') +
+      '</div></div>';
+  }).join('');
+  $('stWait').textContent = wait;
+  $('stActive').textContent = active;
+  $('stExpired').textContent = expired;
+  $('list').innerHTML = html || '<p class="empty">Nenhum código gerado ainda.<br>Gere o primeiro no formulário acima. 🔑</p>';
+}
+
+verificarSessao();
+</script>
+</body>
+</html>
