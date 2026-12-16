@@ -150,7 +150,20 @@ function clientForm(seed={},id=null){
  });
 }
 async function saveClientCard(id){const p=window.pendingClientCard;if(!p)return;const r=p.id?await sb.from('av_clients').update(p.data).eq('id',p.id):await sb.from('av_clients').insert(p.data);if(r.error){alert('Erro ao salvar: '+r.error.message);return}window.pendingClientCard=null;await loadClientCards();clientAdminPanel()}
-function printClientCard(){const el=document.getElementById('printCard');if(!el)return;const w=window.open('','_blank');if(!w){alert('Permita janelas pop-up para imprimir.');return}w.onload=()=>w.print();w.document.write('<html><head><title>Cartão de visita</title><style>body{font-family:Arial;padding:20px}#printCard{width:90mm;min-height:50mm;margin:auto;box-shadow:none!important}@media print{body{padding:0}}</style></head><body>'+el.outerHTML+'</body></html>');w.document.close()}
+function printClientCard(){const el=document.getElementById('printCard');if(!el)return;const w=window.open('','_blank');if(!w){alert('Permita janelas pop-up para imprimir.');return}w.onload=()=>w.print();w.document.write('<html><head><title>Cartão de visita</title><style>body{font-family:Arial;padding:20px}#printCard{width:90mm;min-height:50mm;margin:auto;box-shadow:none!important}@media print{body{padding:0}}</style></head><body>'+el.outerHTML+'
+<style>
+.vm-float{position:fixed;right:16px;z-index:99999;display:flex;flex-direction:column;gap:12px;bottom:calc(16px + env(safe-area-inset-bottom))}
+.vm-float a{text-decoration:none;font-family:system-ui,sans-serif;font-weight:700;border-radius:999px;padding:15px 22px;box-shadow:0 8px 24px rgba(0,0,0,.35);text-align:center}
+.vm-projetos{background:#1f7a4d;color:#fff;animation:vmBlink 1.1s ease-in-out infinite}
+.vm-whats{background:#25d366;color:#06351b}
+@keyframes vmBlink{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.96)}}
+@media(max-width:560px){.vm-float{left:14px;right:14px}.vm-float a{width:100%}}
+</style>
+<div class="vm-float">
+<a class="vm-projetos" href="projetos.html">✨ Meus Projetos</a>
+<a class="vm-whats" href="https://wa.me/5511910592208?text=Ol%C3%A1%2C%20Vilson%20Meira!%20Vim%20pelo%20site%20AV%20Solu%C3%A7%C3%B5es%20Digitais." target="_blank" rel="noopener">💬 Fale conosco no WhatsApp</a>
+</div>
+</body></html>');w.document.close()}
 
 async function editClient(id){const {data,error}=await sb.from('av_clients').select('*').eq('id',id).single();if(error){alert(error.message);return}clientForm(data,id)}
 async function toggleClient(id,status){const {error}=await sb.from('av_clients').update({status}).eq('id',id);if(error){alert(error.message);return}await loadClientCards();clientAdminPanel()}
