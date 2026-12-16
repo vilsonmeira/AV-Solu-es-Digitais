@@ -94,6 +94,22 @@ footer a{color:var(--blue);font-weight:700;text-decoration:none}
       <button class="btn primary" type="submit" id="loginBtn">Entrar no painel</button>
       <div class="msg err" id="loginMsg" role="alert"></div>
     </form>
+    <button class="btn light" type="button" id="forgotBtn" style="width:100%;margin-top:10px">Esqueci minha senha</button>
+    <a class="btn" style="display:block;text-align:center;text-decoration:none;background:#25d366;color:#06351b;margin-top:10px" target="_blank" rel="noopener" href="https://wa.me/5511910592208?text=Ol%C3%A1%21%20Esqueci%20minha%20senha%20do%20Painel%20de%20Licen%C3%A7as%20AV%20Solu%C3%A7%C3%B5es.%20Pode%20me%20ajudar%20a%20redefinir%2C%20por%20favor%3F">💬 Pedir ajuda no WhatsApp</a>
+  </section>
+
+  <!-- Definir nova senha -->
+  <section class="card hidden" id="viewReset">
+    <h2>Definir nova senha</h2>
+    <p class="sub">Crie uma senha nova para o painel de licenças.</p>
+    <form id="resetForm">
+      <label for="newPass">Nova senha</label>
+      <input id="newPass" type="password" autocomplete="new-password" minlength="8" required>
+      <label for="newPass2">Confirmar nova senha</label>
+      <input id="newPass2" type="password" autocomplete="new-password" minlength="8" required>
+      <button class="btn primary" type="submit">Salvar nova senha</button>
+      <div class="msg err" id="resetMsg" role="alert"></div>
+    </form>
   </section>
 
   <!-- Acesso negado -->
@@ -187,7 +203,7 @@ const money = v => Number(v || 0).toLocaleString('pt-BR', {style:'currency', cur
 let ultimoCodigo = null;
 
 function mostrar(view) {
-  ['viewLoading','viewLogin','viewDenied','viewPanel'].forEach(v => $(v).classList.toggle('hidden', v !== view));
+  ['viewLoading','viewLogin','viewReset','viewDenied','viewPanel'].forEach(v => $(v).classList.toggle('hidden', v !== view));
 }
 function showMsg(id, texto) {
   const el = $(id);
@@ -215,6 +231,7 @@ function erroRpc(data, error) {
 
 /* ---------- Sessão / acesso ---------- */
 async function verificarSessao() {
+  if (recoveryMode) { mostrar('viewReset'); return; }
   const { data } = await sb.auth.getSession();
   aplicarSessao(data?.session?.user || null);
 }
@@ -225,7 +242,29 @@ function aplicarSessao(user) {
   mostrar('viewPanel');
   carregarLista();
 }
-sb.auth.onAuthStateChange((_event, session) => aplicarSessao(session?.user || null));
+let recoveryMode = location.hash.includes('type=recovery');
+sb.auth.onAuthStateChange((event, session) => { if (event === 'PASSWORD_RECOVERY') { recoveryMode = true; mostrar('viewReset'); return; } if (!recoveryMode) aplicarSessao(session?.user || null); });
+if (recoveryMode) mostrar('viewReset');
+$('forgotBtn').addEventListener('click', async () => {
+  const email = $('loginEmail').value.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showMsg('loginMsg', 'Digite seu e-mail acima e toque em “Esqueci minha senha”.'); $('loginEmail').focus(); return; }
+  $('forgotBtn').disabled = true;
+  try { await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname }); } catch (e) {}
+  $('forgotBtn').disabled = false;
+  showMsg('loginMsg', 'Se o e-mail estiver cadastrado, enviamos um link para redefinir a senha. Confira sua caixa de entrada e o spam.');
+});
+$('resetForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const p1 = $('newPass').value, p2 = $('newPass2').value;
+  if (p1.length < 8) { showMsg('resetMsg', 'A senha deve ter pelo menos 8 caracteres.'); return; }
+  if (p1 !== p2) { showMsg('resetMsg', 'As senhas não coincidem.'); return; }
+  const { error } = await sb.auth.updateUser({ password: p1 });
+  if (error) { showMsg('resetMsg', 'Não foi possível atualizar a senha. Peça um novo link e tente novamente.'); return; }
+  await sb.auth.signOut();
+  history.replaceState({}, '', location.pathname);
+  showMsg('resetMsg', 'Senha atualizada! Voltando ao login…');
+  setTimeout(() => location.replace(location.pathname), 1200);
+});
 
 $('loginForm').addEventListener('submit', async e => {
   e.preventDefault();
