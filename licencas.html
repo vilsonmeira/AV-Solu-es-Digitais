@@ -145,10 +145,10 @@ footer a{color:var(--blue);font-weight:700;text-decoration:none}
         <label for="fTelefone">WhatsApp do cliente <span style="font-weight:400;color:var(--muted)">(opcional, com DDD)</span></label>
         <input id="fTelefone" type="tel" inputmode="tel" maxlength="20" placeholder="Ex.: (11) 99999-9999" autocomplete="off">
 
-        <label for="fDias">Dias de licença</label>
-        <input id="fDias" type="number" min="1" max="3650" step="1" value="30" required>
+        <label for="fPlano">Plano de licença</label>
+        <select id="fPlano" required><option value="30">30 dias — R$ 5,00 (sem desconto)</option><option value="60">60 dias — R$ 9,50 (5% de desconto, economize R$ 0,50)</option><option value="120">120 dias — R$ 18,00 (10% de desconto, economize R$ 2,00)</option><option value="240">240 dias — R$ 34,00 (15% de desconto, economize R$ 6,00)</option><option value="365">12 meses (365 dias) — R$ 48,00 (20% de desconto, economize R$ 12,00)</option></select>
 
-        <div class="price">💰 Preço sugerido: <b id="priceValue">R$ 5,00</b> <span id="priceNote">(R$ 5,00 por 30 dias)</span></div>
+        <div class="price">💰 Preço do plano: <b id="priceValue">R$ 5,00</b> <span id="priceNote">(30 dias, sem desconto)</span></div>
 
         <button class="btn primary" type="submit" id="genBtn">🔑 Gerar código</button>
         <div class="msg err" id="genMsg" role="alert"></div>
@@ -286,13 +286,24 @@ async function sair() {
   mostrar('viewLogin');
 }
 
-/* ---------- Preço sugerido ---------- */
+/* ---------- Planos com desconto progressivo (base R$ 5,00/30 dias) ---------- */
+const PLANOS = [
+  { dias: 30,  rotulo: '30 dias',             preco: 5,  desconto: 0,  economia: 0 },
+  { dias: 60,  rotulo: '60 dias',             preco: 9.5, desconto: 5,  economia: 0.5 },
+  { dias: 120, rotulo: '120 dias',            preco: 18, desconto: 10, economia: 2 },
+  { dias: 240, rotulo: '240 dias',            preco: 34, desconto: 15, economia: 6 },
+  { dias: 365, rotulo: '12 meses (365 dias)', preco: 48, desconto: 20, economia: 12 }
+];
+const planoDe = dias => PLANOS.find(p => p.dias === Number(dias)) || null;
+const rotuloPlano = dias => { const p = planoDe(dias); return p ? `Plano ${p.rotulo} · ${money(p.preco)}` + (p.desconto ? ` (${p.desconto}% de desconto)` : '') : `${dias} dias`; };
 function atualizarPreco() {
-  const dias = Math.max(1, parseInt($('fDias').value, 10) || 30);
-  $('priceValue').textContent = money(5 * dias / 30);
-  $('priceNote').textContent = dias === 30 ? '(R$ 5,00 por 30 dias)' : `(proporcional a R$ 5,00 por 30 dias, para ${dias} dias)`;
+  const p = planoDe($('fPlano').value) || PLANOS[0];
+  $('priceValue').textContent = money(p.preco);
+  $('priceNote').textContent = p.desconto
+    ? `(${p.rotulo} · ${p.desconto}% de desconto · economia de ${money(p.economia)})`
+    : `(${p.rotulo}, sem desconto)`;
 }
-$('fDias').addEventListener('input', atualizarPreco);
+$('fPlano').addEventListener('change', atualizarPreco);
 atualizarPreco();
 
 /* ---------- Gerar código ---------- */
@@ -301,9 +312,9 @@ $('genForm').addEventListener('submit', async e => {
   showMsg('genMsg', '');
   const app = $('fApp').value;
   const cliente = $('fCliente').value.trim();
-  const dias = parseInt($('fDias').value, 10);
+  const plano = planoDe($('fPlano').value) || PLANOS[0];
+  const dias = plano.dias;
   if (!cliente) { showMsg('genMsg', 'Informe o nome do cliente.'); return; }
-  if (!dias || dias < 1) { showMsg('genMsg', 'Informe a quantidade de dias (mínimo 1).'); return; }
 
   const btn = $('genBtn');
   btn.disabled = true; btn.textContent = 'Gerando…';
@@ -316,11 +327,11 @@ $('genForm').addEventListener('submit', async e => {
   if (erro) { showMsg('genMsg', erro); return; }
 
   const r = unwrap(data);
-  ultimoCodigo = { codigo: r.codigo, app: r.app || app, dias: r.dias || dias, cliente };
+  ultimoCodigo = { codigo: r.codigo, app: r.app || app, dias: r.dias || dias, cliente, plano };
   $('resultCode').textContent = r.codigo;
   $('resultMeta').innerHTML =
     esc(APPS[ultimoCodigo.app] || ultimoCodigo.app) + ' · ' + esc(cliente) +
-    '<br>Licença de <b>' + esc(ultimoCodigo.dias) + ' dias</b>, contados a partir da ativação no aplicativo.';
+    '<br>' + esc(rotuloPlano(ultimoCodigo.dias)) + ' — licença de <b>' + esc(ultimoCodigo.dias) + ' dias</b>, contados a partir da ativação no aplicativo.';
   montarLinkWhatsApp();
   showMsg('copyMsg', '');
   $('resultCard').classList.remove('hidden');
@@ -334,7 +345,7 @@ function montarLinkWhatsApp() {
     `Olá, ${ultimoCodigo.cliente}! 👋\n\n` +
     `Seu código de ativação do ${APPS[ultimoCodigo.app] || ultimoCodigo.app} é:\n\n` +
     `🔑 *${ultimoCodigo.codigo}*\n\n` +
-    `Licença de ${ultimoCodigo.dias} dias, contados a partir da ativação. ` +
+    `${rotuloPlano(ultimoCodigo.dias)}. Licença de ${ultimoCodigo.dias} dias, contados a partir da ativação. ` +
     `É só abrir o aplicativo e digitar o código na tela de ativação.\n\n` +
     `Qualquer dúvida, estou à disposição! — AV Soluções Digitais`;
   let fone = $('fTelefone').value.replace(/\D/g, '');
@@ -389,7 +400,7 @@ async function carregarLista() {
     if (st.tipo === 'wait') wait++; else if (st.tipo === 'active') active++; else expired++;
     return '<div class="item">' +
       '<div class="head"><div><b class="nome">' + esc(c.cliente || 'Cliente sem nome') + '</b>' +
-      '<div class="app">' + esc(APPS[c.app] || c.app || '') + ' · ' + esc(c.dias) + ' dias</div></div>' +
+      '<div class="app">' + esc(APPS[c.app] || c.app || '') + ' · ' + esc(rotuloPlano(c.dias)) + '</div></div>' +
       '<span class="badge b-' + st.tipo + '">' + esc(st.rotulo) + '</span></div>' +
       '<div class="detalhes">Gerado em ' + fmtDataHora(c.criado_em) +
       (c.usado_em ? '<br>Ativado em ' + fmtDataHora(c.usado_em) : '<br>Ainda não ativado') +
