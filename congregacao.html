@@ -1,0 +1,134 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Congregação — Programação e Relatórios</title><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#0f172a;color:#e8eef7}header{background:#123e70;padding:18px;text-align:center}h1{margin:0;font-size:24px}.sub{color:#bcd3ee}
+nav{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;padding:12px}nav button,.btn{background:#1e3a5f;color:#fff;border:1px solid #2b5285;border-radius:999px;padding:11px 16px;cursor:pointer;font-size:15px}
+nav button.on{background:#1f7a4d}.btn.primary{background:#1f7a4d}.btn.whats{background:#25d366;color:#06351b;font-weight:700}
+main{max-width:1100px;margin:auto;padding:6px 14px 50px}.card{background:#16233c;border:1px solid #263f63;border-radius:16px;padding:18px;margin:14px 0}
+input,select,textarea{width:100%;padding:13px;margin:6px 0;border-radius:10px;border:1px solid #33507a;background:#0f1c33;color:#fff;font-size:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}.folha{background:#fff;color:#111;border-radius:10px;padding:16px;min-height:200px}
+.folha h3{margin:0 0 8px;color:#123e70}.folha li{margin:4px 0}.tag{background:#17351f;color:#7ee2a8;border-radius:999px;padding:2px 10px;font-size:12px}
+table{width:100%;border-collapse:collapse}td,th{padding:8px;border-bottom:1px solid #263f63;text-align:left}.hidden{display:none}.alert{background:#4a3512;border:1px solid #a97b1e;padding:12px;border-radius:12px}
+@media print{nav,header .sub,.noprint{display:none}body{background:#fff}.folha{border:1px solid #999;break-inside:avoid}}
+</style></head><body>
+<header><h1>🏛️ Congregação <span id="congNome">Parque Regina</span></h1><div class="sub">Reuniões • Designações • Folhas • Relatório de campo</div></header>
+<main>
+<section id="login" class="card"><h2>Entrar</h2>
+<input id="email" type="email" placeholder="E-mail" autocomplete="username">
+<input id="senha" type="password" placeholder="Senha" autocomplete="current-password">
+<button class="btn primary" onclick="entrar()">Entrar</button>
+<button class="btn" onclick="demo()">Entrar como teste (7 dias grátis)</button>
+<button class="btn" onclick="esqueci()">Esqueci minha senha</button>
+<a class="btn whats" style="text-decoration:none;display:inline-block" target="_blank" href="https://wa.me/5511910592208?text=Ol%C3%A1%2C%20Vilson!%20Preciso%20de%20ajuda%20com%20minha%20senha%20do%20programa%20da%20congrega%C3%A7%C3%A3o.">💬 Pedir ajuda no WhatsApp</a>
+<p id="loginMsg"></p></section>
+
+<div id="app" class="hidden">
+<nav>
+<button data-v="inicio" class="on">🏠 Início</button><button data-v="pessoas">👥 Pessoas</button><button data-v="reuniao">📖 Meio de semana</button>
+<button data-v="fds">🎤 Fim de semana</button><button data-v="folhas">🗂️ Folhas da congregação</button><button data-v="relatorio">📝 Relatório de campo</button>
+<button data-v="avisos">📣 Anúncios</button><button onclick="sair()">Sair</button></nav>
+<label>Mês: <input type="month" id="mes" style="width:auto" onchange="renderTudo()"></label>
+<div id="avisoMes"></div>
+
+<section id="v-inicio" class="view card"><h2>Horários</h2><div id="horarios"></div>
+<h3>Configurar</h3><input id="cfgCong" placeholder="Nome da congregação"><input id="cfgMeio" placeholder="Reunião do meio de semana (ex.: Quinta 19:30)">
+<input id="cfgFds" placeholder="Reunião do fim de semana"><input id="cfgCampo" placeholder="Serviço de campo">
+<button class="btn primary" onclick="salvarCfg()">Salvar horários</button></section>
+
+<section id="v-pessoas" class="view card hidden"><h2>Pessoas</h2>
+<input id="pNome" placeholder="Nome completo">
+<select id="pPapel"><option>Publicador</option><option>Publicadora</option><option>Ancião</option><option>Servo ministerial</option><option>Pioneiro regular</option><option>Pioneira regular</option><option>Pioneiro auxiliar</option><option>Estudante</option></select>
+<input id="pGrupo" placeholder="Grupo de serviço de campo"><input id="pFone" placeholder="Telefone / WhatsApp">
+<input id="pPriv" placeholder="Privilégios (som, microfones, indicador...)">
+<button class="btn primary" onclick="addPessoa()">➕ Cadastrar pessoa</button>
+<div id="listaPessoas"></div></section>
+
+<section id="v-reuniao" class="view card hidden"><h2>Reunião Vida e Ministério</h2><div id="semanas"></div></section>
+
+<section id="v-fds" class="view card hidden"><h2>Reunião do fim de semana</h2><div id="fdsLista"></div></section>
+
+<section id="v-folhas" class="view hidden"><div class="card noprint"><h2>🗂️ Folhas da congregação</h2>
+<p>Todas as folhas do mês lado a lado. Imprima ou salve em PDF.</p>
+<button class="btn primary" onclick="window.print()">🖨️ Imprimir / baixar PDF</button>
+<h3>Anexar folha (foto ou link)</h3><input id="fNome" placeholder="Nome da folha"><input id="fUrl" placeholder="Link da folha (Drive, foto...)">
+<button class="btn" onclick="addFolha()">Anexar folha</button></div>
+<div class="grid" id="folhasGrid"></div></section>
+
+<section id="v-relatorio" class="view card hidden"><h2>📝 Relatório de serviço de campo</h2>
+<input id="rNome" placeholder="Nome do publicador">
+<label><input type="checkbox" id="rPart" checked style="width:auto"> Participei no ministério este mês</label>
+<input id="rEstudos" type="number" min="0" placeholder="Estudos bíblicos dirigidos">
+<input id="rHoras" type="number" min="0" step="0.5" placeholder="Horas (pioneiros)">
+<input id="rObs" placeholder="Observações">
+<button class="btn primary" onclick="enviarRelatorio()">Enviar relatório</button>
+<div id="resumoRel"></div></section>
+
+<section id="v-avisos" class="view card hidden"><h2>📣 Anúncios e eventos</h2>
+<input id="aTitulo" placeholder="Título"><input id="aData" type="date"><textarea id="aTexto" placeholder="Texto do anúncio"></textarea>
+<button class="btn primary" onclick="addAviso()">Publicar anúncio</button><div id="listaAvisos"></div></section>
+</div></main>
+<script>
+const sb=supabase.createClient('https://zeejleodbzmtvtowwhaq.supabase.co','sb_publishable_vMyY7rBOPp2blqEnrkRZJQ_NDuQ1btd');
+const SEMANAS=[{"semana": "4-10 de Janeiro", "leitura": "Ezequiel 11-12", "canticos": ["83", "2", "164"], "partes": [{"n": 1, "titulo": "“Talvez eles deem atenção”", "min": 10}, {"n": 2, "titulo": "Joias espirituais", "min": 10}, {"n": 3, "titulo": "Leitura da Bíblia", "min": 4}, {"n": 4, "titulo": "Cultivando o interesse", "min": 3}, {"n": 5, "titulo": "Cultivando o interesse", "min": 4}, {"n": 6, "titulo": "O que você diria?", "min": 5}, {"n": 7, "titulo": "Necessidades locais", "min": 15}, {"n": 8, "titulo": "Estudo bíblico de congregação", "min": 30}]}, {"semana": "11-17 de Janeiro", "leitura": "Ezequiel 13-14", "canticos": ["39", "56", "98"], "partes": [{"n": 1, "titulo": "Tesouros da Palavra de Deus", "min": 10}, {"n": 2, "titulo": "Joias espirituais", "min": 10}, {"n": 3, "titulo": "Leitura da Bíblia", "min": 4}, {"n": 4, "titulo": "Iniciando conversas", "min": 3}, {"n": 5, "titulo": "Cultivando o interesse", "min": 4}, {"n": 6, "titulo": "Explicando suas crenças", "min": 5}, {"n": 8, "titulo": "Estudo bíblico de congregação", "min": 30}]}, {"semana": "18-24 de Janeiro", "leitura": "Ezequiel 15-16", "canticos": ["130", "58", "159"], "partes": [{"n": 1, "titulo": "“Não me sentirei mais ofendido”", "min": 10}, {"n": 2, "titulo": "Joias espirituais", "min": 10}, {"n": 3, "titulo": "Leitura da Bíblia", "min": 4}, {"n": 4, "titulo": "Iniciando conversas", "min": 3}, {"n": 5, "titulo": "Cultivando o interesse", "min": 4}, {"n": 6, "titulo": "Explicando suas crenças", "min": 5}, {"n": 7, "titulo": "Não se esqueça de voltar", "min": 15}, {"n": 8, "titulo": "Estudo bíblico de congregação", "min": 30}]}, {"semana": "25-31 de Janeiro", "leitura": "Ezequiel 17-18", "canticos": ["30", "3", "94"], "partes": [{"n": 1, "titulo": "Tesouros da Palavra de Deus", "min": 10}, {"n": 2, "titulo": "Joias espirituais", "min": 10}, {"n": 3, "titulo": "Leitura da Bíblia", "min": 4}, {"n": 4, "titulo": "Fazendo discípulos", "min": 2}, {"n": 5, "titulo": "Fazendo discípulos", "min": 3}, {"n": 6, "titulo": "Fazendo discípulos", "min": 3}, {"n": 7, "titulo": "Fazendo discípulos", "min": 4}, {"n": 8, "titulo": "Confie em Jeová ao passar por problemas de saúde", "min": 15}, {"n": 9, "titulo": "Estudo bíblico de congregação", "min": 30}]}, {"semana": "1-7 de Fevereiro", "leitura": "Ezequiel 19-20", "canticos": ["11", "76", "128"], "partes": [{"n": 1, "titulo": "“Agi por causa do meu próprio nome”", "min": 10}, {"n": 2, "titulo": "Joias espirituais", "min": 10}, {"n": 3, "titulo": "Leitura da Bíblia", "min": 4}, {"n": 4, "titulo": "O que você diria?", "min": 5}, {"n": 5, "titulo": "Cultivando o interesse", "min": 2}, {"n": 6, "titulo": "Discurso", "min": 5}, {"n": 7, "titulo": "Como podemos continuar zelosos no ministério?", "min": 15}, {"n": 8, "titulo": "Estudo bíblico de congregação", "min": 30}]}, {"semana": "8-14 de Fevereiro", "leitura": "Ezequiel 21-22", "canticos": ["122", "104", "114"], "partes": [{"n": 1, "titulo": "Continue moralmente puro num mundo impuro", "min": 10}, {"n": 2, "titulo": "Joias espirituais", "min": 10}, {"n": 3, "titulo": "Leitura da Bíblia", "min": 4}, {"n": 4, "titulo": "Iniciando conversas", "min": 3}, {"n": 5, "titulo": "Cultivando o interesse", "min": 4}, {"n": 6, "titulo": "Explicando suas crenças", "min": 5}, {"n": 8, "titulo": "Estudo bíblico de congregação", "min": 30}]}, {"semana": "15-21 de Fevereiro", "leitura": "Ezequiel 23-24", "canticos": ["49", "73", "124"], "partes": [{"n": 1, "titulo": "Aprenda da ilustração sobre Oolá e Oolibá", "min": 10}, {"n": 2, "titulo": "Joias espirituais", "min": 10}, {"n": 3, "titulo": "Leitura da Bíblia", "min": 4}, {"n": 4, "titulo": "Iniciando conversas", "min": 3}, {"n": 5, "titulo": "Cultivando o interesse", "min": 4}, {"n": 6, "titulo": "Discurso", "min": 5}, {"n": 7, "titulo": "Relatório anual de serviço", "min": 15}, {"n": 8, "titulo": "Estudo bíblico de congregação", "min": 30}]}, {"semana": "22-28 de Fevereiro", "leitura": "Ezequiel 25-26", "canticos": ["107", "64", "35"], "partes": [{"n": 1, "titulo": "Tesouros da Palavra de Deus", "min": 10}, {"n": 2, "titulo": "Joias espirituais", "min": 10}, {"n": 3, "titulo": "Leitura da Bíblia", "min": 4}, {"n": 4, "titulo": "Fazendo discípulos", "min": 2}, {"n": 5, "titulo": "Fazendo discípulos", "min": 3}, {"n": 6, "titulo": "Fazendo discípulos", "min": 3}, {"n": 7, "titulo": "Fazendo discípulos", "min": 4}, {"n": 8, "titulo": "Necessidades locais", "min": 10}]}, {"semana": "1-7 de Março", "leitura": "Ezequiel 27-28", "canticos": ["123", "114", "8"], "partes": [{"n": 1, "titulo": "Tesouros da Palavra de Deus", "min": 10}, {"n": 2, "titulo": "Joias espirituais", "min": 10}, {"n": 3, "titulo": "Leitura da Bíblia", "min": 4}, {"n": 4, "titulo": "Iniciando conversas", "min": 1}, {"n": 5, "titulo": "Iniciando conversas", "min": 3}, {"n": 6, "titulo": "Iniciando conversas", "min": 3}, {"n": 7, "titulo": "Cultivando o interesse", "min": 4}, {"n": 8, "titulo": "Seja paciente, e não arrogante", "min": 15}, {"n": 9, "titulo": "Estudo bíblico de congregação", "min": 30}]}, {"semana": "8-14 de Março", "leitura": "Ezequiel 29-30", "canticos": ["8", "151", "2"], "partes": [{"n": 1, "titulo": "Tesouros da Palavra de Deus", "min": 10}, {"n": 2, "titulo": "Joias espirituais", "min": 10}, {"n": 3, "titulo": "Leitura da Bíblia", "min": 4}, {"n": 4, "titulo": "Iniciando conversas", "min": 3}, {"n": 5, "titulo": "Iniciando conversas", "min": 4}, {"n": 6, "titulo": "Explicando suas crenças", "min": 5}, {"n": 7, "titulo": "Lembre-se de Jeová durante a sua juventude", "min": 7}, {"n": 9, "titulo": "Estudo bíblico de congregação", "min": 30}]}, {"semana": "15-21 de Março", "leitura": "Ezequiel 31-32", "canticos": ["150", "18", "21"], "partes": [{"n": 1, "titulo": "Tesouros da Palavra de Deus", "min": 10}, {"n": 2, "titulo": "Joias espirituais", "min": 10}, {"n": 3, "titulo": "Leitura da Bíblia", "min": 4}, {"n": 4, "titulo": "Iniciando conversas", "min": 3}, {"n": 5, "titulo": "Cultivando o interesse", "min": 4}, {"n": 6, "titulo": "Cultivando o interesse", "min": 5}, {"n": 7, "titulo": "Como você pode se preparar?", "min": 5}, {"n": 8, "titulo": "Realizações da Organização, março", "min": 10}, {"n": 9, "titulo": "Estudo bíblico de congregação", "min": 30}]}, {"semana": "4 de Abril", "leitura": "Ezequiel 33", "canticos": ["1", "32", "135"], "partes": [{"n": 1, "titulo": "Jeová sempre faz o que é certo", "min": 10}, {"n": 2, "titulo": "Joias espirituais", "min": 10}, {"n": 3, "titulo": "Leitura da Bíblia", "min": 4}, {"n": 4, "titulo": "Iniciando conversas", "min": 3}, {"n": 5, "titulo": "Cultivando o interesse", "min": 4}, {"n": 6, "titulo": "Cultivando o interesse", "min": 5}, {"n": 7, "titulo": "Necessidades locais", "min": 15}, {"n": 8, "titulo": "Estudo bíblico de congregação", "min": 30}]}, {"semana": "5-11 de Abril", "leitura": "Ezequiel 34", "canticos": ["4", "99", "153"], "partes": [{"n": 1, "titulo": "Jeová pastoreia suas ovelhas", "min": 10}, {"n": 2, "titulo": "Joias espirituais", "min": 10}, {"n": 3, "titulo": "Leitura da Bíblia", "min": 4}, {"n": 4, "titulo": "Fazendo discípulos", "min": 2}, {"n": 5, "titulo": "Fazendo discípulos", "min": 4}, {"n": 6, "titulo": "Fazendo discípulos", "min": 3}, {"n": 7, "titulo": "Fazendo discípulos", "min": 3}, {"n": 8, "titulo": "Necessidades locais", "min": 15}, {"n": 9, "titulo": "Estudo bíblico de congregação", "min": 30}]}, {"semana": "12-18 de Abril", "leitura": "Ezequiel 35-36", "canticos": ["148", "113", "157"], "partes": [{"n": 1, "titulo": "Dois bastões se tornariam um só", "min": 10}, {"n": 2, "titulo": "Joias espirituais", "min": 10}, {"n": 3, "titulo": "Leitura da Bíblia", "min": 4}, {"n": 4, "titulo": "Iniciando conversas", "min": 3}, {"n": 5, "titulo": "O que você diria?", "min": 5}, {"n": 6, "titulo": "Discurso", "min": 5}, {"n": 8, "titulo": "Estudo bíblico de congregação", "min": 30}]}, {"semana": "19-25 de Abril", "leitura": "Ezequiel 37", "canticos": ["113", "157", "165"], "partes": [{"n": 1, "titulo": "Dois bastões se tornariam um só", "min": 10}, {"n": 2, "titulo": "Joias espirituais", "min": 10}, {"n": 3, "titulo": "Leitura da Bíblia", "min": 4}, {"n": 4, "titulo": "Iniciando conversas", "min": 4}, {"n": 5, "titulo": "Iniciando conversas", "min": 3}, {"n": 6, "titulo": "Explicando suas crenças", "min": 5}, {"n": 7, "titulo": "Fazendo discípulos", "min": 4}, {"n": 8, "titulo": "Estudo bíblico de congregação", "min": 30}]}, {"semana": "2 de Maio", "leitura": "Ezequiel 38-39", "canticos": ["12", "53", "133"], "partes": [{"n": 1, "titulo": "A reação de Jeová ao ataque de Gogue", "min": 10}, {"n": 2, "titulo": "Joias espirituais", "min": 10}, {"n": 3, "titulo": "Leitura da Bíblia", "min": 4}, {"n": 4, "titulo": "Fazendo discípulos", "min": 2}, {"n": 5, "titulo": "Fazendo discípulos", "min": 2}, {"n": 6, "titulo": "Fazendo discípulos", "min": 4}, {"n": 7, "titulo": "Fazendo discípulos", "min": 4}, {"n": 9, "titulo": "Estudo bíblico de congregação", "min": 30}]}];
+let pessoas=[],designacoes={},cfg={},demoMode=false;
+const $=id=>document.getElementById(id);
+const mesAtual=()=>$('mes').value||new Date().toISOString().slice(0,7);
+document.querySelectorAll('nav button[data-v]').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));b.classList.add('on');document.querySelectorAll('.view').forEach(v=>v.classList.add('hidden'));$('v-'+b.dataset.v).classList.remove('hidden')});
+async function entrar(){const{error}=await sb.auth.signInWithPassword({email:$('email').value,password:$('senha').value});if(error){$('loginMsg').textContent='Usuário ou senha incorretos.';return}iniciar()}
+async function esqueci(){const e=$('email').value;if(!e){$('loginMsg').textContent='Digite seu e-mail primeiro.';return}await sb.auth.resetPasswordForEmail(e,{redirectTo:location.href});$('loginMsg').textContent='Se o e-mail estiver cadastrado, enviamos o link para redefinir a senha.'}
+function demo(){let ini=localStorage.getItem('cong_demo');if(!ini){ini=Date.now();localStorage.setItem('cong_demo',ini)}
+ const dias=7-Math.floor((Date.now()-ini)/864e5);if(dias<=0){$('loginMsg').textContent='Teste de 7 dias encerrado. Assine por R$ 5,00/30 dias pelo WhatsApp.';return}
+ demoMode=true;$('loginMsg').textContent='';iniciar();alert('MODO DEMONSTRAÇÃO — '+dias+' dia(s) grátis restantes. Dados de exemplo.')}
+async function sair(){await sb.auth.signOut();location.reload()}
+async function iniciar(){$('login').classList.add('hidden');$('app').classList.remove('hidden');
+ $('mes').value=new Date().toISOString().slice(0,7);
+ if(demoMode){pessoas=[{name:'Irmão Exemplo',role:'Ancião',grupo:'Grupo 1'},{name:'Irmã Exemplo',role:'Pioneira regular',grupo:'Grupo 1'}];cfg={congregacao:'Parque Regina (demonstração)',meio_semana:'Quinta 19:30',fim_semana:'Sábado 18:00',campo:'Sábado 9:00'}}
+ else{const[p,d,s]=await Promise.all([sb.from('cong_people').select('*').order('name'),sb.from('cong_designacoes').select('*'),sb.from('cong_settings').select('*').eq('id',1).single()]);
+  pessoas=p.data||[];designacoes={};(d.data||[]).forEach(x=>designacoes[x.semana]=x.dados||{});cfg=(s.data&&s.data.dados)||{}}
+ renderTudo();atualizacaoMensal()}
+function atualizacaoMensal(){const m=mesAtual();const falta=[];
+ SEMANAS.forEach(w=>{const d=designacoes[w.semana]||{};w.partes.forEach(pt=>{if(!d['p'+pt.n])falta.push(w.semana+' — '+pt.titulo)})});
+ $('avisoMes').innerHTML='<div class="alert">📅 Mês <b>'+m+'</b> atualizado ao entrar. '+(falta.length?('Faltam designar <b>'+falta.length+'</b> parte(s) na programação cadastrada.'):'Todas as partes cadastradas estão designadas. ✅')+'</div>'}
+function opts(sel){return '<option value="">— designar —</option>'+pessoas.map(p=>'<option '+(p.name===sel?'selected':'')+'>'+p.name+'</option>').join('')}
+async function salvarDesig(semana,campo,valor){designacoes[semana]=designacoes[semana]||{};designacoes[semana][campo]=valor;
+ if(!demoMode)await sb.from('cong_designacoes').upsert({semana,dados:designacoes[semana]});atualizacaoMensal();renderFolhas()}
+function renderTudo(){$('congNome').textContent=cfg.congregacao||'Parque Regina';
+ $('horarios').innerHTML='<p>📖 Meio de semana: <b>'+(cfg.meio_semana||'-')+'</b><br>🎤 Fim de semana: <b>'+(cfg.fim_semana||'-')+'</b><br>🚶 Serviço de campo: <b>'+(cfg.campo||'-')+'</b></p>';
+ $('cfgCong').value=cfg.congregacao||'';$('cfgMeio').value=cfg.meio_semana||'';$('cfgFds').value=cfg.fim_semana||'';$('cfgCampo').value=cfg.campo||'';
+ $('listaPessoas').innerHTML='<table><tr><th>Nome</th><th>Função</th><th>Grupo</th><th>WhatsApp</th></tr>'+pessoas.map(p=>'<tr><td>'+p.name+'</td><td><span class="tag">'+(p.role||'')+'</span></td><td>'+(p.grupo||'')+'</td><td>'+(p.phone?'<a style="color:#7ee2a8" target="_blank" href="https://wa.me/55'+p.phone.replace(/\D/g,'')+'">'+p.phone+'</a>':'')+'</td></tr>').join('')+'</table>';
+ $('semanas').innerHTML=SEMANAS.map(w=>{const d=designacoes[w.semana]||{};return '<div class="card"><h3>'+w.semana+' — '+w.leitura+'</h3><p>Cânticos: '+w.canticos.join(' • ')+'</p>'+
+  '<label>Presidente <select onchange="salvarDesig(\''+w.semana+'\',\'presidente\',this.value)">'+opts(d.presidente)+'</select></label>'+
+  w.partes.map(pt=>'<label>'+pt.n+'. '+pt.titulo+' ('+pt.min+' min) <select onchange="salvarDesig(\''+w.semana+'\',\'p'+pt.n+'\',this.value)">'+opts(d['p'+pt.n])+'</select></label>').join('')+
+  '<label>Privilégios (indicador, som, microfones, limpeza...) <input value="'+(d.privilegios||'')+'" onchange="salvarDesig(\''+w.semana+'\',\'privilegios\',this.value)" placeholder="Ex.: Som: ... • Microfones: ..."></label></div>'}).join('');
+ $('fdsLista').innerHTML=SEMANAS.map(w=>{const d=designacoes['fds-'+w.semana]||{};return '<div class="card"><h3>Fim de semana — '+w.semana+'</h3>'+
+  '<label>Presidente <select onchange="salvarDesig(\'fds-'+w.semana+'\',\'presidente\',this.value)">'+opts(d.presidente)+'</select></label>'+
+  '<label>Orador / discurso <input value="'+(d.orador||'')+'" onchange="salvarDesig(\'fds-'+w.semana+'\',\'orador\',this.value)" placeholder="Nome e tema do discurso"></label>'+
+  '<label>Leitor de A Sentinela <select onchange="salvarDesig(\'fds-'+w.semana+'\',\'leitor\',this.value)">'+opts(d.leitor)+'</select></label></div>'}).join('');
+ renderFolhas();renderRelatorio();renderAvisos()}
+function folha(titulo,itens){return '<div class="folha"><h3>'+titulo+'</h3><ul>'+itens.map(i=>'<li>'+i+'</li>').join('')+'</ul></div>'}
+async function renderFolhas(){let f='';
+ f+=folha('📖 Meio de semana — '+mesAtual(),SEMANAS.map(w=>{const d=designacoes[w.semana]||{};return '<b>'+w.semana+'</b> ('+w.leitura+') — Presidente: '+(d.presidente||'—')+'<br>'+w.partes.map(pt=>pt.n+'. '+pt.titulo+': <b>'+(d['p'+pt.n]||'—')+'</b>').join('<br>')}));
+ f+=folha('🎤 Fim de semana',SEMANAS.map(w=>{const d=designacoes['fds-'+w.semana]||{};return '<b>'+w.semana+'</b> — Presidente: '+(d.presidente||'—')+' • Orador: '+(d.orador||'—')+' • Leitor: '+(d.leitor||'—')}));
+ f+=folha('🛠️ Privilégios',SEMANAS.map(w=>'<b>'+w.semana+'</b>: '+((designacoes[w.semana]||{}).privilegios||'—')));
+ f+=folha('🚶 Serviço de campo',['Horário: '+(cfg.campo||'-'),'Grupos: '+[...new Set(pessoas.map(p=>p.grupo).filter(Boolean))].join(', ')]);
+ if(!demoMode){const{data}=await sb.from('cong_folhas').select('*').order('created_at',{ascending:false});
+  (data||[]).forEach(x=>{f+='<div class="folha"><h3>📎 '+x.nome+'</h3><a href="'+x.url+'" target="_blank">Abrir folha anexada</a><br><img src="'+x.url+'" style="max-width:100%" onerror="this.remove()"></div>'})}
+ $('folhasGrid').innerHTML=f}
+async function addPessoa(){const p={name:$('pNome').value,role:$('pPapel').value,grupo:$('pGrupo').value,phone:$('pFone').value,privileges:$('pPriv').value};
+ if(!p.name)return alert('Digite o nome');if(demoMode){pessoas.push(p)}else{const{data,error}=await sb.from('cong_people').insert(p).select().single();if(error)return alert(error.message);pessoas.push(data)}renderTudo()}
+async function salvarCfg(){cfg={congregacao:$('cfgCong').value,meio_semana:$('cfgMeio').value,fim_semana:$('cfgFds').value,campo:$('cfgCampo').value};
+ if(!demoMode)await sb.from('cong_settings').upsert({id:1,dados:cfg});renderTudo();alert('Horários salvos!')}
+async function addFolha(){if(demoMode)return alert('No modo demonstração não anexa.');const{error}=await sb.from('cong_folhas').insert({nome:$('fNome').value,url:$('fUrl').value});if(error)return alert(error.message);renderFolhas()}
+async function enviarRelatorio(){const r={mes:mesAtual(),person_name:$('rNome').value,participou:$('rPart').checked,estudos:+$('rEstudos').value||0,horas:$('rHoras').value||null,obs:$('rObs').value};
+ if(!r.person_name)return alert('Digite o nome');if(demoMode)return alert('Demonstração: relatório não gravado.');
+ const{error}=await sb.from('cong_reports').upsert(r,{onConflict:'mes,person_name'});if(error)return alert(error.message);alert('Relatório enviado! ✅');renderRelatorio()}
+async function renderRelatorio(){if(demoMode){$('resumoRel').innerHTML='<p>Demonstração.</p>';return}
+ const{data}=await sb.from('cong_reports').select('*').eq('mes',mesAtual());const rel=data||[];
+ const entregaram=new Set(rel.map(r=>r.person_name));const faltam=pessoas.filter(p=>!entregaram.has(p.name)).map(p=>p.name);
+ $('resumoRel').innerHTML='<h3>Resumo de '+mesAtual()+'</h3><p>Relatórios: <b>'+rel.length+'</b> • Participaram: <b>'+rel.filter(r=>r.participou).length+'</b> • Estudos: <b>'+rel.reduce((a,r)=>a+(r.estudos||0),0)+'</b> • Horas pioneiros: <b>'+rel.reduce((a,r)=>a+(+r.horas||0),0)+'</b></p>'+
+ '<p>⏳ Ainda não entregaram: '+(faltam.join(', ')||'ninguém 🎉')+'</p><table><tr><th>Nome</th><th>Participou</th><th>Estudos</th><th>Horas</th></tr>'+
+ rel.map(r=>'<tr><td>'+r.person_name+'</td><td>'+(r.participou?'Sim':'Não')+'</td><td>'+r.estudos+'</td><td>'+(r.horas||'-')+'</td></tr>').join('')+'</table>'}
+async function addAviso(){if(demoMode)return alert('Demonstração.');const{error}=await sb.from('cong_announcements').insert({titulo:$('aTitulo').value,texto:$('aTexto').value,data:$('aData').value||null});if(error)return alert(error.message);renderAvisos()}
+async function renderAvisos(){if(demoMode)return;const{data}=await sb.from('cong_announcements').select('*').order('created_at',{ascending:false});
+ $('listaAvisos').innerHTML=(data||[]).map(a=>'<div class="card"><b>'+a.titulo+'</b> '+(a.data||'')+'<p>'+(a.texto||'')+'</p></div>').join('')}
+sb.auth.getSession().then(({data})=>{if(data.session)iniciar()});
+</script></body></html>
