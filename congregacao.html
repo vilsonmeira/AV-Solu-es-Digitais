@@ -9,6 +9,32 @@ input,select,textarea{width:100%;padding:13px;margin:6px 0;border-radius:10px;bo
 .folha h3{margin:0 0 8px;color:#123e70}.folha li{margin:4px 0}.tag{background:#17351f;color:#7ee2a8;border-radius:999px;padding:2px 10px;font-size:12px}
 table{width:100%;border-collapse:collapse}td,th{padding:8px;border-bottom:1px solid #263f63;text-align:left}.hidden{display:none}.alert{background:#4a3512;border:1px solid #a97b1e;padding:12px;border-radius:12px}
 @media print{nav,header .sub,.noprint{display:none}body{background:#fff}.folha{border:1px solid #999;break-inside:avoid}}
+/* Serviço de Campo aos Sábados — folha no padrão da imagem */
+.sab-controles{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.sab-controles select{width:auto}
+#folhaSabados{background:#fff;color:#000;border:4px solid #d40000;padding:18px 22px;margin:14px auto;max-width:980px;min-height:92vh;display:flex;flex-direction:column;font-family:Georgia,'Times New Roman',serif}
+#folhaSabados .sab-titulo{text-align:center;font-style:italic;font-weight:900;font-size:clamp(19px,3.4vw,34px);letter-spacing:.5px;margin:2px 0 14px;text-transform:uppercase}
+.sab-meses{display:grid;grid-template-columns:1fr 1fr;column-gap:34px;row-gap:16px;flex:1;align-content:stretch}
+.sab-mes h3{text-align:center;font-weight:900;font-size:clamp(16px,2.6vw,27px);margin:0;padding:5px 0;border-top:4px double #000;border-bottom:4px double #000;text-transform:uppercase;letter-spacing:1px}
+.sab-mes table{width:100%;border-collapse:collapse;margin-top:10px}
+.sab-mes td{border:1.5px solid #000;padding:6px 8px;color:#000}
+.sab-mes td.data{width:104px;font-weight:700;font-size:13px;white-space:nowrap;font-family:Arial,sans-serif}
+.sab-mes td.nome{font-weight:700;font-size:clamp(12px,1.8vw,17px);text-transform:uppercase;font-family:Arial,sans-serif}
+.sab-mes td.nome select{width:100%;background:#fff;color:#000;border:1px dashed #888;padding:4px;font-size:14px;text-transform:uppercase}
+.sab-mes tr.hoje td{background:#fff3cd}
+.rodizio-lista{list-style:none;padding:0}.rodizio-lista li{display:flex;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid #263f63}
+.rodizio-lista .nome{flex:1;font-weight:600}.rodizio-lista button{padding:7px 12px}
+@media(max-width:640px){#folhaSabados{padding:10px 8px;border-width:3px}.sab-meses{column-gap:10px;row-gap:10px}.sab-mes td{padding:4px}.sab-mes td.data{width:70px;font-size:10px}.sab-mes td.nome{font-size:11px}}
+@media print{
+ @page{size:A4 portrait;margin:7mm}
+ body.print-sabados{background:#fff}
+ body.print-sabados header,body.print-sabados nav,body.print-sabados #login,body.print-sabados #avisoMes,body.print-sabados main>label,body.print-sabados .view{display:none!important}
+ body.print-sabados #v-sabados{display:block!important}
+ body.print-sabados #v-sabados .noprint{display:none!important}
+ body.print-sabados main{max-width:none;padding:0}
+ body.print-sabados #folhaSabados{max-width:none;min-height:278mm;margin:0;break-inside:avoid}
+}
+
 </style></head><body>
 <header><h1>🏛️ Congregação <span id="congNome">Parque Regina</span></h1><div class="sub">Reuniões • Designações • Folhas • Relatório de campo</div></header>
 <main>
@@ -24,7 +50,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:8px;border-bottom:1px so
 <div id="app" class="hidden">
 <nav>
 <button data-v="inicio" class="on">🏠 Início</button><button data-v="pessoas">👥 Pessoas</button><button data-v="reuniao">📖 Meio de semana</button>
-<button data-v="fds">🎤 Fim de semana</button><button data-v="folhas">🗂️ Folhas da congregação</button><button data-v="relatorio">📝 Relatório de campo</button>
+<button data-v="fds">🎤 Fim de semana</button><button data-v="sabados">🚶 Campo aos sábados</button><button data-v="folhas">🗂️ Folhas da congregação</button><button data-v="relatorio">📝 Relatório de campo</button>
 <button data-v="avisos">📣 Anúncios</button><button onclick="sair()">Sair</button></nav>
 <label>Mês: <input type="month" id="mes" style="width:auto" onchange="renderTudo()"></label>
 <div id="avisoMes"></div>
@@ -45,6 +71,26 @@ table{width:100%;border-collapse:collapse}td,th{padding:8px;border-bottom:1px so
 <section id="v-reuniao" class="view card hidden"><h2>Reunião Vida e Ministério</h2><div id="semanas"></div></section>
 
 <section id="v-fds" class="view card hidden"><h2>Reunião do fim de semana</h2><div id="fdsLista"></div></section>
+
+
+<section id="v-sabados" class="view hidden">
+<div class="card noprint"><h2>🚶 Serviço de Campo aos Sábados</h2>
+<p>Folha de 8 meses no mesmo padrão, com rodízio automático das pessoas designadas. A sequência continua sozinha nos próximos períodos.</p>
+<div class="sab-controles">
+<button class="btn" onclick="sabFolha(-1)">◀ Folha anterior</button>
+<label>Período <select id="sabPeriodo" onchange="sabIrPeriodo(this.value)"></select></label>
+<button class="btn" onclick="sabFolha(1)">Folha seguinte ▶</button>
+<button class="btn primary" onclick="sabImprimir()">🖨️ Imprimir / baixar PDF (1 folha)</button>
+<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="sabEditar" style="width:auto" onchange="renderSabados()"> ✏️ Trocar designações manualmente</label>
+</div>
+<h3>Rodízio de pessoas (na ordem)</h3>
+<ol class="rodizio-lista" id="sabRodizio"></ol>
+<div class="sab-controles"><input id="sabNovaPessoa" placeholder="Nome para entrar no rodízio" style="flex:1;min-width:200px">
+<button class="btn primary" onclick="sabAddPessoa()">➕ Adicionar ao rodízio</button></div>
+<p style="color:#a9b8cc">Ao adicionar, remover ou mudar a ordem, os meses futuros são recalculados mantendo a sequência; os meses já passados ficam como estavam.</p>
+</div>
+<div id="folhaSabados"></div>
+</section>
 
 <section id="v-folhas" class="view hidden"><div class="card noprint"><h2>🗂️ Folhas da congregação</h2>
 <p>Todas as folhas do mês lado a lado. Imprima ou salve em PDF.</p>
@@ -70,6 +116,8 @@ table{width:100%;border-collapse:collapse}td,th{padding:8px;border-bottom:1px so
 const sb=supabase.createClient('https://zeejleodbzmtvtowwhaq.supabase.co','sb_publishable_vMyY7rBOPp2blqEnrkRZJQ_NDuQ1btd');
 const SEMANAS=[{"semana": "4-10 de Janeiro", "leitura": "Ezequiel 11-12", "canticos": ["83", "2", "164"], "partes": [{"n": 1, "titulo": "“Talvez eles deem atenção”", "min": 10}, {"n": 2, "titulo": "Joias espirituais", "min": 10}, {"n": 3, "titulo": "Leitura da Bíblia", "min": 4}, {"n": 4, "titulo": "Cultivando o interesse", "min": 3}, {"n": 5, "titulo": "Cultivando o interesse", "min": 4}, {"n": 6, "titulo": "O que você diria?", "min": 5}, {"n": 7, "titulo": "Necessidades locais", "min": 15}, {"n": 8, "titulo": "Estudo bíblico de congregação", "min": 30}]}, {"semana": "11-17 de Janeiro", "leitura": "Ezequiel 13-14", "canticos": ["39", "56", "98"], "partes": [{"n": 1, "titulo": "Tesouros da Palavra de Deus", "min": 10}, {"n": 2, "titulo": "Joias espirituais", "min": 10}, {"n": 3, "titulo": "Leitura da Bíblia", "min": 4}, {"n": 4, "titulo": "Iniciando conversas", "min": 3}, {"n": 5, "titulo": "Cultivando o interesse", "min": 4}, {"n": 6, "titulo": "Explicando suas crenças", "min": 5}, {"n": 8, "titulo": "Estudo bíblico de congregação", "min": 30}]}, {"semana": "18-24 de Janeiro", "leitura": "Ezequiel 15-16", "canticos": ["130", "58", "159"], "partes": [{"n": 1, "titulo": "“Não me sentirei mais ofendido”", "min": 10}, {"n": 2, "titulo": "Joias espirituais", "min": 10}, {"n": 3, "titulo": "Leitura da Bíblia", "min": 4}, {"n": 4, "titulo": "Iniciando conversas", "min": 3}, {"n": 5, "titulo": "Cultivando o interesse", "min": 4}, {"n": 6, "titulo": "Explicando suas crenças", "min": 5}, {"n": 7, "titulo": "Não se esqueça de voltar", "min": 15}, {"n": 8, "titulo": "Estudo bíblico de congregação", "min": 30}]}, {"semana": "25-31 de Janeiro", "leitura": "Ezequiel 17-18", "canticos": ["30", "3", "94"], "partes": [{"n": 1, "titulo": "Tesouros da Palavra de Deus", "min": 10}, {"n": 2, "titulo": "Joias espirituais", "min": 10}, {"n": 3, "titulo": "Leitura da Bíblia", "min": 4}, {"n": 4, "titulo": "Fazendo discípulos", "min": 2}, {"n": 5, "titulo": "Fazendo discípulos", "min": 3}, {"n": 6, "titulo": "Fazendo discípulos", "min": 3}, {"n": 7, "titulo": "Fazendo discípulos", "min": 4}, {"n": 8, "titulo": "Confie em Jeová ao passar por problemas de saúde", "min": 15}, {"n": 9, "titulo": "Estudo bíblico de congregação", "min": 30}]}, {"semana": "1-7 de Fevereiro", "leitura": "Ezequiel 19-20", "canticos": ["11", "76", "128"], "partes": [{"n": 1, "titulo": "“Agi por causa do meu próprio nome”", "min": 10}, {"n": 2, "titulo": "Joias espirituais", "min": 10}, {"n": 3, "titulo": "Leitura da Bíblia", "min": 4}, {"n": 4, "titulo": "O que você diria?", "min": 5}, {"n": 5, "titulo": "Cultivando o interesse", "min": 2}, {"n": 6, "titulo": "Discurso", "min": 5}, {"n": 7, "titulo": "Como podemos continuar zelosos no ministério?", "min": 15}, {"n": 8, "titulo": "Estudo bíblico de congregação", "min": 30}]}, {"semana": "8-14 de Fevereiro", "leitura": "Ezequiel 21-22", "canticos": ["122", "104", "114"], "partes": [{"n": 1, "titulo": "Continue moralmente puro num mundo impuro", "min": 10}, {"n": 2, "titulo": "Joias espirituais", "min": 10}, {"n": 3, "titulo": "Leitura da Bíblia", "min": 4}, {"n": 4, "titulo": "Iniciando conversas", "min": 3}, {"n": 5, "titulo": "Cultivando o interesse", "min": 4}, {"n": 6, "titulo": "Explicando suas crenças", "min": 5}, {"n": 8, "titulo": "Estudo bíblico de congregação", "min": 30}]}, {"semana": "15-21 de Fevereiro", "leitura": "Ezequiel 23-24", "canticos": ["49", "73", "124"], "partes": [{"n": 1, "titulo": "Aprenda da ilustração sobre Oolá e Oolibá", "min": 10}, {"n": 2, "titulo": "Joias espirituais", "min": 10}, {"n": 3, "titulo": "Leitura da Bíblia", "min": 4}, {"n": 4, "titulo": "Iniciando conversas", "min": 3}, {"n": 5, "titulo": "Cultivando o interesse", "min": 4}, {"n": 6, "titulo": "Discurso", "min": 5}, {"n": 7, "titulo": "Relatório anual de serviço", "min": 15}, {"n": 8, "titulo": "Estudo bíblico de congregação", "min": 30}]}, {"semana": "22-28 de Fevereiro", "leitura": "Ezequiel 25-26", "canticos": ["107", "64", "35"], "partes": [{"n": 1, "titulo": "Tesouros da Palavra de Deus", "min": 10}, {"n": 2, "titulo": "Joias espirituais", "min": 10}, {"n": 3, "titulo": "Leitura da Bíblia", "min": 4}, {"n": 4, "titulo": "Fazendo discípulos", "min": 2}, {"n": 5, "titulo": "Fazendo discípulos", "min": 3}, {"n": 6, "titulo": "Fazendo discípulos", "min": 3}, {"n": 7, "titulo": "Fazendo discípulos", "min": 4}, {"n": 8, "titulo": "Necessidades locais", "min": 10}]}, {"semana": "1-7 de Março", "leitura": "Ezequiel 27-28", "canticos": ["123", "114", "8"], "partes": [{"n": 1, "titulo": "Tesouros da Palavra de Deus", "min": 10}, {"n": 2, "titulo": "Joias espirituais", "min": 10}, {"n": 3, "titulo": "Leitura da Bíblia", "min": 4}, {"n": 4, "titulo": "Iniciando conversas", "min": 1}, {"n": 5, "titulo": "Iniciando conversas", "min": 3}, {"n": 6, "titulo": "Iniciando conversas", "min": 3}, {"n": 7, "titulo": "Cultivando o interesse", "min": 4}, {"n": 8, "titulo": "Seja paciente, e não arrogante", "min": 15}, {"n": 9, "titulo": "Estudo bíblico de congregação", "min": 30}]}, {"semana": "8-14 de Março", "leitura": "Ezequiel 29-30", "canticos": ["8", "151", "2"], "partes": [{"n": 1, "titulo": "Tesouros da Palavra de Deus", "min": 10}, {"n": 2, "titulo": "Joias espirituais", "min": 10}, {"n": 3, "titulo": "Leitura da Bíblia", "min": 4}, {"n": 4, "titulo": "Iniciando conversas", "min": 3}, {"n": 5, "titulo": "Iniciando conversas", "min": 4}, {"n": 6, "titulo": "Explicando suas crenças", "min": 5}, {"n": 7, "titulo": "Lembre-se de Jeová durante a sua juventude", "min": 7}, {"n": 9, "titulo": "Estudo bíblico de congregação", "min": 30}]}, {"semana": "15-21 de Março", "leitura": "Ezequiel 31-32", "canticos": ["150", "18", "21"], "partes": [{"n": 1, "titulo": "Tesouros da Palavra de Deus", "min": 10}, {"n": 2, "titulo": "Joias espirituais", "min": 10}, {"n": 3, "titulo": "Leitura da Bíblia", "min": 4}, {"n": 4, "titulo": "Iniciando conversas", "min": 3}, {"n": 5, "titulo": "Cultivando o interesse", "min": 4}, {"n": 6, "titulo": "Cultivando o interesse", "min": 5}, {"n": 7, "titulo": "Como você pode se preparar?", "min": 5}, {"n": 8, "titulo": "Realizações da Organização, março", "min": 10}, {"n": 9, "titulo": "Estudo bíblico de congregação", "min": 30}]}, {"semana": "4 de Abril", "leitura": "Ezequiel 33", "canticos": ["1", "32", "135"], "partes": [{"n": 1, "titulo": "Jeová sempre faz o que é certo", "min": 10}, {"n": 2, "titulo": "Joias espirituais", "min": 10}, {"n": 3, "titulo": "Leitura da Bíblia", "min": 4}, {"n": 4, "titulo": "Iniciando conversas", "min": 3}, {"n": 5, "titulo": "Cultivando o interesse", "min": 4}, {"n": 6, "titulo": "Cultivando o interesse", "min": 5}, {"n": 7, "titulo": "Necessidades locais", "min": 15}, {"n": 8, "titulo": "Estudo bíblico de congregação", "min": 30}]}, {"semana": "5-11 de Abril", "leitura": "Ezequiel 34", "canticos": ["4", "99", "153"], "partes": [{"n": 1, "titulo": "Jeová pastoreia suas ovelhas", "min": 10}, {"n": 2, "titulo": "Joias espirituais", "min": 10}, {"n": 3, "titulo": "Leitura da Bíblia", "min": 4}, {"n": 4, "titulo": "Fazendo discípulos", "min": 2}, {"n": 5, "titulo": "Fazendo discípulos", "min": 4}, {"n": 6, "titulo": "Fazendo discípulos", "min": 3}, {"n": 7, "titulo": "Fazendo discípulos", "min": 3}, {"n": 8, "titulo": "Necessidades locais", "min": 15}, {"n": 9, "titulo": "Estudo bíblico de congregação", "min": 30}]}, {"semana": "12-18 de Abril", "leitura": "Ezequiel 35-36", "canticos": ["148", "113", "157"], "partes": [{"n": 1, "titulo": "Dois bastões se tornariam um só", "min": 10}, {"n": 2, "titulo": "Joias espirituais", "min": 10}, {"n": 3, "titulo": "Leitura da Bíblia", "min": 4}, {"n": 4, "titulo": "Iniciando conversas", "min": 3}, {"n": 5, "titulo": "O que você diria?", "min": 5}, {"n": 6, "titulo": "Discurso", "min": 5}, {"n": 8, "titulo": "Estudo bíblico de congregação", "min": 30}]}, {"semana": "19-25 de Abril", "leitura": "Ezequiel 37", "canticos": ["113", "157", "165"], "partes": [{"n": 1, "titulo": "Dois bastões se tornariam um só", "min": 10}, {"n": 2, "titulo": "Joias espirituais", "min": 10}, {"n": 3, "titulo": "Leitura da Bíblia", "min": 4}, {"n": 4, "titulo": "Iniciando conversas", "min": 4}, {"n": 5, "titulo": "Iniciando conversas", "min": 3}, {"n": 6, "titulo": "Explicando suas crenças", "min": 5}, {"n": 7, "titulo": "Fazendo discípulos", "min": 4}, {"n": 8, "titulo": "Estudo bíblico de congregação", "min": 30}]}, {"semana": "2 de Maio", "leitura": "Ezequiel 38-39", "canticos": ["12", "53", "133"], "partes": [{"n": 1, "titulo": "A reação de Jeová ao ataque de Gogue", "min": 10}, {"n": 2, "titulo": "Joias espirituais", "min": 10}, {"n": 3, "titulo": "Leitura da Bíblia", "min": 4}, {"n": 4, "titulo": "Fazendo discípulos", "min": 2}, {"n": 5, "titulo": "Fazendo discípulos", "min": 2}, {"n": 6, "titulo": "Fazendo discípulos", "min": 4}, {"n": 7, "titulo": "Fazendo discípulos", "min": 4}, {"n": 9, "titulo": "Estudo bíblico de congregação", "min": 30}]}];
 let pessoas=[],designacoes={},cfg={},demoMode=false;
+let sab={inicio:'2026-09-05',rodizio:['José Sidney','Vilson Meira','Fábio Limeira','Raimundo Limeira','Rone Bazílio','Carlos Almir','Elissandro Rodrigues','Eli Rodrigues','Rodrigo Lima','José Manoel','Lucas Lima'],overrides:{}};
+let sabInicioFolha=new Date(2026,8,1);
 const $=id=>document.getElementById(id);
 const mesAtual=()=>$('mes').value||new Date().toISOString().slice(0,7);
 document.querySelectorAll('nav button[data-v]').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));b.classList.add('on');document.querySelectorAll('.view').forEach(v=>v.classList.add('hidden'));$('v-'+b.dataset.v).classList.remove('hidden')});
@@ -82,7 +130,8 @@ async function sair(){await sb.auth.signOut();location.reload()}
 async function iniciar(){$('login').classList.add('hidden');$('app').classList.remove('hidden');
  $('mes').value=new Date().toISOString().slice(0,7);
  if(demoMode){pessoas=[{name:'Irmão Exemplo',role:'Ancião',grupo:'Grupo 1'},{name:'Irmã Exemplo',role:'Pioneira regular',grupo:'Grupo 1'}];cfg={congregacao:'Parque Regina (demonstração)',meio_semana:'Quinta 19:30',fim_semana:'Sábado 18:00',campo:'Sábado 9:00'}}
- else{const[p,d,s]=await Promise.all([sb.from('cong_people').select('*').order('name'),sb.from('cong_designacoes').select('*'),sb.from('cong_settings').select('*').eq('id',1).single()]);
+ else{const[p,d,s,sbq]=await Promise.all([sb.from('cong_people').select('*').order('name'),sb.from('cong_designacoes').select('*'),sb.from('cong_settings').select('*').eq('id',1).single(),sb.from('cong_sabados').select('*').eq('id',1).single()]);
+  if(sbq.data&&sbq.data.dados&&sbq.data.dados.rodizio&&sbq.data.dados.rodizio.length)sab=Object.assign(sab,sbq.data.dados);
   pessoas=p.data||[];designacoes={};(d.data||[]).forEach(x=>designacoes[x.semana]=x.dados||{});cfg=(s.data&&s.data.dados)||{}}
  renderTudo();atualizacaoMensal()}
 function atualizacaoMensal(){const m=mesAtual();const falta=[];
@@ -103,7 +152,7 @@ function renderTudo(){$('congNome').textContent=cfg.congregacao||'Parque Regina'
   '<label>Presidente <select onchange="salvarDesig(\'fds-'+w.semana+'\',\'presidente\',this.value)">'+opts(d.presidente)+'</select></label>'+
   '<label>Orador / discurso <input value="'+(d.orador||'')+'" onchange="salvarDesig(\'fds-'+w.semana+'\',\'orador\',this.value)" placeholder="Nome e tema do discurso"></label>'+
   '<label>Leitor de A Sentinela <select onchange="salvarDesig(\'fds-'+w.semana+'\',\'leitor\',this.value)">'+opts(d.leitor)+'</select></label></div>'}).join('');
- renderFolhas();renderRelatorio();renderAvisos()}
+ renderFolhas();renderRelatorio();renderAvisos();renderSabados()}
 function folha(titulo,itens){return '<div class="folha"><h3>'+titulo+'</h3><ul>'+itens.map(i=>'<li>'+i+'</li>').join('')+'</ul></div>'}
 async function renderFolhas(){let f='';
  f+=folha('📖 Meio de semana — '+mesAtual(),SEMANAS.map(w=>{const d=designacoes[w.semana]||{};return '<b>'+w.semana+'</b> ('+w.leitura+') — Presidente: '+(d.presidente||'—')+'<br>'+w.partes.map(pt=>pt.n+'. '+pt.titulo+': <b>'+(d['p'+pt.n]||'—')+'</b>').join('<br>')}));
@@ -130,5 +179,68 @@ async function renderRelatorio(){if(demoMode){$('resumoRel').innerHTML='<p>Demon
 async function addAviso(){if(demoMode)return alert('Demonstração.');const{error}=await sb.from('cong_announcements').insert({titulo:$('aTitulo').value,texto:$('aTexto').value,data:$('aData').value||null});if(error)return alert(error.message);renderAvisos()}
 async function renderAvisos(){if(demoMode)return;const{data}=await sb.from('cong_announcements').select('*').order('created_at',{ascending:false});
  $('listaAvisos').innerHTML=(data||[]).map(a=>'<div class="card"><b>'+a.titulo+'</b> '+(a.data||'')+'<p>'+(a.texto||'')+'</p></div>').join('')}
+
+/* ===== Serviço de Campo aos Sábados ===== */
+const SAB_MESES=['JANEIRO','FEVEREIRO','MARÇO','ABRIL','MAIO','JUNHO','JULHO','AGOSTO','SETEMBRO','OUTUBRO','NOVEMBRO','DEZEMBRO'];
+const SAB_ABREV=['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ'];
+const sabISO=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+function sabSabadosDoMes(ano,mes){const out=[];const d=new Date(ano,mes,1);while(d.getDay()!==6)d.setDate(d.getDate()+1);
+ while(d.getMonth()===mes){out.push(new Date(d));d.setDate(d.getDate()+7)}return out}
+function sabAutomatico(data){const ini=new Date(sab.inicio+'T12:00:00');const semanas=Math.round((data-ini)/(7*864e5));
+ const n=sab.rodizio.length;if(!n)return'';return sab.rodizio[((semanas%n)+n)%n]}
+function sabNome(data){const iso=sabISO(data);return (sab.overrides&&sab.overrides[iso])||sabAutomatico(data)}
+async function sabSalvar(){if(demoMode)return;const{error}=await sb.from('cong_sabados').upsert({id:1,dados:sab,updated_at:new Date().toISOString()});
+ if(error)alert('Erro ao salvar: '+error.message)}
+function sabTituloFolha(inicio){const fim=new Date(inicio.getFullYear(),inicio.getMonth()+7,1);
+ const a=inicio.getFullYear(),b=fim.getFullYear();
+ return 'SERVIÇO DE CAMPO AOS SÁBADOS '+(a===b?a:a+'/'+String(b).slice(2))}
+function sabOpcoesPeriodo(){const sel=$('sabPeriodo');if(!sel)return;let html='';
+ for(let i=-2;i<=8;i++){const ini=new Date(2026,8+i*8,1);const fim=new Date(ini.getFullYear(),ini.getMonth()+7,1);
+  html+='<option value="'+sabISO(ini)+'"'+(sabISO(ini)===sabISO(sabInicioFolha)?' selected':'')+'>'+SAB_ABREV[ini.getMonth()]+'/'+ini.getFullYear()+' a '+SAB_ABREV[fim.getMonth()]+'/'+fim.getFullYear()+'</option>'}
+ sel.innerHTML=html}
+function sabFolha(delta){sabInicioFolha=new Date(sabInicioFolha.getFullYear(),sabInicioFolha.getMonth()+delta*8,1);renderSabados()}
+function sabIrPeriodo(v){const[a,m]=v.split('-').map(Number);sabInicioFolha=new Date(a,m-1,1);renderSabados()}
+function sabImprimir(){document.body.classList.add('print-sabados');window.print();
+ setTimeout(()=>document.body.classList.remove('print-sabados'),600)}
+async function sabTrocar(iso,valor){sab.overrides=sab.overrides||{};
+ if(valor)sab.overrides[iso]=valor;else delete sab.overrides[iso];
+ await sabSalvar();renderSabados()}
+function sabCongelarPassado(){/* preserva meses já passados ao mudar o rodízio */
+ const corte=new Date();corte.setDate(1);corte.setHours(0,0,0,0);sab.overrides=sab.overrides||{};
+ let d=new Date(sab.inicio+'T12:00:00');
+ while(d<corte){const iso=sabISO(d);if(!sab.overrides[iso])sab.overrides[iso]=sabAutomatico(d);d=new Date(d.getTime()+7*864e5)}}
+async function sabMover(i,delta){const j=i+delta;if(j<0||j>=sab.rodizio.length)return;
+ sabCongelarPassado();const t=sab.rodizio[i];sab.rodizio[i]=sab.rodizio[j];sab.rodizio[j]=t;
+ await sabSalvar();renderSabados()}
+async function sabRemover(i){if(!confirm('Remover '+sab.rodizio[i]+' do rodízio? Os meses futuros serão recalculados.'))return;
+ sabCongelarPassado();sab.rodizio.splice(i,1);await sabSalvar();renderSabados()}
+async function sabAddPessoa(){const nome=$('sabNovaPessoa').value.trim();if(!nome)return alert('Digite o nome');
+ if(sab.rodizio.some(n=>n.toLowerCase()===nome.toLowerCase()))return alert('Essa pessoa já está no rodízio.');
+ sabCongelarPassado();sab.rodizio.push(nome);$('sabNovaPessoa').value='';
+ if(!demoMode&&!pessoas.some(p=>p.name.toLowerCase()===nome.toLowerCase())){
+  const{data,error}=await sb.from('cong_people').insert({name:nome,role:'Publicador'}).select().single();
+  if(!error&&data)pessoas.push(data)}
+ await sabSalvar();renderTudo()}
+function renderSabados(){const folha=$('folhaSabados');if(!folha)return;sabOpcoesPeriodo();
+ const editar=$('sabEditar')&&$('sabEditar').checked;const hoje=sabISO(new Date());
+ let html='<div class="sab-titulo">'+sabTituloFolha(sabInicioFolha)+'</div><div class="sab-meses">';
+ for(let k=0;k<8;k++){const ref=new Date(sabInicioFolha.getFullYear(),sabInicioFolha.getMonth()+k,1);
+  html+='<div class="sab-mes"><h3>'+SAB_MESES[ref.getMonth()]+'</h3><table>';
+  sabSabadosDoMes(ref.getFullYear(),ref.getMonth()).forEach(d=>{const iso=sabISO(d);
+   const rotulo=String(d.getDate()).padStart(2,'0')+'/'+SAB_ABREV[d.getMonth()]+'-SÁB';
+   let celula;
+   if(editar){const auto=sabAutomatico(d);const atual=(sab.overrides||{})[iso]||'';
+    const nomes=[...new Set([...sab.rodizio,...pessoas.map(p=>p.name)])];
+    celula='<select onchange="sabTrocar(\''+iso+'\',this.value)"><option value="">(automático) '+auto+'</option>'+
+     nomes.map(n=>'<option '+(n===atual?'selected':'')+'>'+n+'</option>').join('')+'</select>'}
+   else celula=sabNome(d);
+   html+='<tr'+(iso===hoje?' class="hoje"':'')+'><td class="data">'+rotulo+'</td><td class="nome">'+celula+'</td></tr>'});
+  html+='</table></div>'}
+ html+='</div>';folha.innerHTML=html;
+ $('sabRodizio').innerHTML=sab.rodizio.map((n,i)=>'<li><span class="nome">'+(i+1)+'. '+n+'</span>'+
+  '<button class="btn" onclick="sabMover('+i+',-1)" title="Subir">↑</button>'+
+  '<button class="btn" onclick="sabMover('+i+',1)" title="Descer">↓</button>'+
+  '<button class="btn" onclick="sabRemover('+i+')" title="Remover do rodízio">✕</button></li>').join('')}
+
 sb.auth.getSession().then(({data})=>{if(data.session)iniciar()});
 </script></body></html>
