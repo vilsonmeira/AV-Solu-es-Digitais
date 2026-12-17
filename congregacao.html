@@ -35,6 +35,23 @@ table{width:100%;border-collapse:collapse}td,th{padding:8px;border-bottom:1px so
  body.print-sabados #folhaSabados{max-width:none;min-height:278mm;margin:0;break-inside:avoid}
 }
 
+
+/* Quadros importados — mesmo padrão das folhas */
+.folha-quadro{background:#fff;color:#000;border:4px solid #d40000;padding:18px 22px;margin:14px auto;max-width:980px;min-height:60vh;font-family:Georgia,'Times New Roman',serif}
+.folha-quadro .q-titulo{text-align:center;font-style:italic;font-weight:900;font-size:clamp(18px,3.2vw,32px);margin:2px 0 14px;text-transform:uppercase}
+.folha-quadro table{width:100%;border-collapse:collapse}
+.folha-quadro th{border-top:4px double #000;border-bottom:4px double #000;padding:6px;font-size:clamp(12px,2vw,18px);text-transform:uppercase;text-align:center}
+.folha-quadro td{border:1.5px solid #000;padding:6px 8px;color:#000;font-family:Arial,sans-serif;font-size:clamp(11px,1.7vw,15px)}
+.folha-quadro td.nome{font-weight:700;text-transform:uppercase}
+.folha-quadro td.data{font-weight:700;white-space:nowrap}
+.folha-quadro select{width:100%;background:#fff;color:#000;border:1px dashed #888;padding:4px;font-size:13px;text-transform:uppercase}
+.folha-quadro tr.hoje td{background:#fff3cd}
+.q-abas{display:flex;gap:8px;flex-wrap:wrap}.q-abas button.on{background:#1f7a4d}
+.conflito{background:#5a1616;border:1px solid #e05252;border-radius:12px;padding:12px;margin:10px 0}
+@media(max-width:640px){.folha-quadro{padding:10px 6px;border-width:3px}.folha-quadro td{padding:4px}}
+@media print{body.print-quadro{background:#fff}body.print-quadro header,body.print-quadro nav,body.print-quadro #login,body.print-quadro #avisoMes,body.print-quadro main>label,body.print-quadro .view{display:none!important}
+body.print-quadro #v-quadros{display:block!important}body.print-quadro #v-quadros .noprint{display:none!important}
+body.print-quadro main{max-width:none;padding:0}body.print-quadro .folha-quadro{max-width:none;min-height:278mm;margin:0;break-inside:avoid}}
 </style></head><body>
 <header><h1>🏛️ Congregação <span id="congNome">Parque Regina</span></h1><div class="sub">Reuniões • Designações • Folhas • Relatório de campo</div></header>
 <main>
@@ -50,7 +67,7 @@ table{width:100%;border-collapse:collapse}td,th{padding:8px;border-bottom:1px so
 <div id="app" class="hidden">
 <nav>
 <button data-v="inicio" class="on">🏠 Início</button><button data-v="pessoas">👥 Pessoas</button><button data-v="reuniao">📖 Meio de semana</button>
-<button data-v="fds">🎤 Fim de semana</button><button data-v="sabados">🚶 Campo aos sábados</button><button data-v="folhas">🗂️ Folhas da congregação</button><button data-v="relatorio">📝 Relatório de campo</button>
+<button data-v="fds">🎤 Fim de semana</button><button data-v="sabados">🚶 Campo aos sábados</button><button data-v="quadros">📋 Quadros de anúncios</button><button data-v="folhas">🗂️ Folhas da congregação</button><button data-v="relatorio">📝 Relatório de campo</button>
 <button data-v="avisos">📣 Anúncios</button><button onclick="sair()">Sair</button></nav>
 <label>Mês: <input type="month" id="mes" style="width:auto" onchange="renderTudo()"></label>
 <div id="avisoMes"></div>
@@ -92,6 +109,25 @@ table{width:100%;border-collapse:collapse}td,th{padding:8px;border-bottom:1px so
 <div id="folhaSabados"></div>
 </section>
 
+
+<section id="v-quadros" class="view hidden">
+<div class="card noprint"><h2>📋 Quadros de anúncios</h2>
+<p>Conferência Pública, Indicadores e Microfones, Som e Palco, Leitor de A Sentinela e Limpeza — importados da planilha, no mesmo padrão das folhas. <b>Regra: na mesma data, ninguém repete em designações diferentes</b> — o programa alerta e sugere substitutos.</p>
+<div class="q-abas" id="qAbas"></div>
+<div class="sab-controles" style="margin-top:10px">
+<button class="btn" onclick="qMes(-1)">◀ Mês anterior</button><b id="qMesRotulo"></b>
+<button class="btn" onclick="qMes(1)">Mês seguinte ▶</button>
+<button class="btn primary" onclick="qImprimir()">🖨️ Imprimir / baixar PDF (1 folha)</button>
+<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="qEditar" style="width:auto" onchange="renderQuadros()"> ✏️ Editar designações</label>
+</div>
+<div id="qConflitos"></div>
+<div id="qFormConf" class="hidden"><h3>➕ Nova Conferência Pública</h3>
+<input type="date" id="qcData"><input id="qcTema" placeholder="Tema do discurso"><input id="qcOrador" placeholder="Orador">
+<input id="qcCong" placeholder="Congregação do orador (ou Local)"><input id="qcPres" placeholder="Presidente">
+<button class="btn primary" onclick="qAddConferencia()">Adicionar conferência</button></div>
+</div>
+<div id="qFolha"></div>
+</section>
 <section id="v-folhas" class="view hidden"><div class="card noprint"><h2>🗂️ Folhas da congregação</h2>
 <p>Todas as folhas do mês lado a lado. Imprima ou salve em PDF.</p>
 <button class="btn primary" onclick="window.print()">🖨️ Imprimir / baixar PDF</button>
@@ -130,15 +166,16 @@ async function sair(){await sb.auth.signOut();location.reload()}
 async function iniciar(){$('login').classList.add('hidden');$('app').classList.remove('hidden');
  $('mes').value=new Date().toISOString().slice(0,7);
  if(demoMode){pessoas=[{name:'Irmão Exemplo',role:'Ancião',grupo:'Grupo 1'},{name:'Irmã Exemplo',role:'Pioneira regular',grupo:'Grupo 1'}];cfg={congregacao:'Parque Regina (demonstração)',meio_semana:'Quinta 19:30',fim_semana:'Sábado 18:00',campo:'Sábado 9:00'}}
- else{const[p,d,s,sbq]=await Promise.all([sb.from('cong_people').select('*').order('name'),sb.from('cong_designacoes').select('*'),sb.from('cong_settings').select('*').eq('id',1).single(),sb.from('cong_sabados').select('*').eq('id',1).single()]);
+ else{const[p,d,s,sbq,qq]=await Promise.all([sb.from('cong_people').select('*').order('name'),sb.from('cong_designacoes').select('*'),sb.from('cong_settings').select('*').eq('id',1).single(),sb.from('cong_sabados').select('*').eq('id',1).single(),sb.from('cong_quadros').select('*').eq('id',1).maybeSingle()]);
   if(sbq.data&&sbq.data.dados&&sbq.data.dados.rodizio&&sbq.data.dados.rodizio.length)sab=Object.assign(sab,sbq.data.dados);
+  if(qq&&qq.data&&qq.data.dados)quadros=Object.assign(quadros,qq.data.dados);
   pessoas=p.data||[];designacoes={};(d.data||[]).forEach(x=>designacoes[x.semana]=x.dados||{});cfg=(s.data&&s.data.dados)||{}}
  renderTudo();atualizacaoMensal()}
 function atualizacaoMensal(){const m=mesAtual();const falta=[];
  SEMANAS.forEach(w=>{const d=designacoes[w.semana]||{};w.partes.forEach(pt=>{if(!d['p'+pt.n])falta.push(w.semana+' — '+pt.titulo)})});
  $('avisoMes').innerHTML='<div class="alert">📅 Mês <b>'+m+'</b> atualizado ao entrar. '+(falta.length?('Faltam designar <b>'+falta.length+'</b> parte(s) na programação cadastrada.'):'Todas as partes cadastradas estão designadas. ✅')+'</div>'}
 function opts(sel){return '<option value="">— designar —</option>'+pessoas.map(p=>'<option '+(p.name===sel?'selected':'')+'>'+p.name+'</option>').join('')}
-async function salvarDesig(semana,campo,valor){designacoes[semana]=designacoes[semana]||{};designacoes[semana][campo]=valor;
+async function salvarDesig(semana,campo,valor){const iso=dataDaSemana(semana);if(valor&&iso&&!validarDesignacao(iso,valor,'Reunião ('+semana+')')){renderTudo();return}designacoes[semana]=designacoes[semana]||{};designacoes[semana][campo]=valor;
  if(!demoMode)await sb.from('cong_designacoes').upsert({semana,dados:designacoes[semana]});atualizacaoMensal();renderFolhas()}
 function renderTudo(){$('congNome').textContent=cfg.congregacao||'Parque Regina';
  $('horarios').innerHTML='<p>📖 Meio de semana: <b>'+(cfg.meio_semana||'-')+'</b><br>🎤 Fim de semana: <b>'+(cfg.fim_semana||'-')+'</b><br>🚶 Serviço de campo: <b>'+(cfg.campo||'-')+'</b></p>';
@@ -152,13 +189,14 @@ function renderTudo(){$('congNome').textContent=cfg.congregacao||'Parque Regina'
   '<label>Presidente <select onchange="salvarDesig(\'fds-'+w.semana+'\',\'presidente\',this.value)">'+opts(d.presidente)+'</select></label>'+
   '<label>Orador / discurso <input value="'+(d.orador||'')+'" onchange="salvarDesig(\'fds-'+w.semana+'\',\'orador\',this.value)" placeholder="Nome e tema do discurso"></label>'+
   '<label>Leitor de A Sentinela <select onchange="salvarDesig(\'fds-'+w.semana+'\',\'leitor\',this.value)">'+opts(d.leitor)+'</select></label></div>'}).join('');
- renderFolhas();renderRelatorio();renderAvisos();renderSabados()}
+ renderFolhas();renderRelatorio();renderAvisos();renderSabados();renderQuadros()}
 function folha(titulo,itens){return '<div class="folha"><h3>'+titulo+'</h3><ul>'+itens.map(i=>'<li>'+i+'</li>').join('')+'</ul></div>'}
 async function renderFolhas(){let f='';
  f+=folha('📖 Meio de semana — '+mesAtual(),SEMANAS.map(w=>{const d=designacoes[w.semana]||{};return '<b>'+w.semana+'</b> ('+w.leitura+') — Presidente: '+(d.presidente||'—')+'<br>'+w.partes.map(pt=>pt.n+'. '+pt.titulo+': <b>'+(d['p'+pt.n]||'—')+'</b>').join('<br>')}));
  f+=folha('🎤 Fim de semana',SEMANAS.map(w=>{const d=designacoes['fds-'+w.semana]||{};return '<b>'+w.semana+'</b> — Presidente: '+(d.presidente||'—')+' • Orador: '+(d.orador||'—')+' • Leitor: '+(d.leitor||'—')}));
  f+=folha('🛠️ Privilégios',SEMANAS.map(w=>'<b>'+w.semana+'</b>: '+((designacoes[w.semana]||{}).privilegios||'—')));
  f+=folha('🚶 Serviço de campo',['Horário: '+(cfg.campo||'-'),'Grupos: '+[...new Set(pessoas.map(p=>p.grupo).filter(Boolean))].join(', ')]);
+ f+=quadrosFolhasResumo();
  if(!demoMode){const{data}=await sb.from('cong_folhas').select('*').order('created_at',{ascending:false});
   (data||[]).forEach(x=>{f+='<div class="folha"><h3>📎 '+x.nome+'</h3><a href="'+x.url+'" target="_blank">Abrir folha anexada</a><br><img src="'+x.url+'" style="max-width:100%" onerror="this.remove()"></div>'})}
  $('folhasGrid').innerHTML=f}
@@ -179,6 +217,168 @@ async function renderRelatorio(){if(demoMode){$('resumoRel').innerHTML='<p>Demon
 async function addAviso(){if(demoMode)return alert('Demonstração.');const{error}=await sb.from('cong_announcements').insert({titulo:$('aTitulo').value,texto:$('aTexto').value,data:$('aData').value||null});if(error)return alert(error.message);renderAvisos()}
 async function renderAvisos(){if(demoMode)return;const{data}=await sb.from('cong_announcements').select('*').order('created_at',{ascending:false});
  $('listaAvisos').innerHTML=(data||[]).map(a=>'<div class="card"><b>'+a.titulo+'</b> '+(a.data||'')+'<p>'+(a.texto||'')+'</p></div>').join('')}
+
+
+/* ===== Quadros de anúncios (planilha) + regra de não repetir na mesma data ===== */
+let quadros={
+ conferencia:[
+  {data:'2026-12-05',tema:'Glorifique a Deus com tudo o que você tem',orador:'Noé Firmino',cong:'Jd Ibirapuera',presidente:'Rodrigo Lima'},
+  {data:'2026-12-12',tema:'Existe um líder em quem você pode confiar?',orador:'Juran Mourão',cong:'Jd Ibirapuera',presidente:'Fábio Limeira'},
+  {data:'2026-12-19',tema:'Quem são os verdadeiros seguidores de Jesus?',orador:'Alexandre Santana',cong:'Jd Ibirapuera',presidente:'Carlos Almir'},
+  {data:'2026-12-26',tema:'Onde encontrar ajuda em tempos de aflição?',orador:'Carlos Almir',cong:'Local',presidente:'Lucas Lima'}],
+ indicador:{linhas:{
+  '2026-10-03':{portao:'Raimundo Limeira',auditorio:'Francis da Silva',mic1:'Rone Bazílio',mic2:'Gustavo Silva'},
+  '2026-12-05':{portao:'Vilson Meira',auditorio:'Américo Brito',mic1:'João Severino',mic2:'Eli Rodrigues'},
+  '2026-12-26':{portao:'Gustavo Silva',auditorio:'Francis da Silva',mic1:'Rone Bazílio',mic2:'Eli Rodrigues'},
+  '2027-01-02':{portao:'Vilson Meira',auditorio:'João Severino',mic1:'José Manoel',mic2:'Américo Brito'},
+  '2027-02-06':{portao:'Vilson Meira',auditorio:'José Aparecido',mic1:'Rone Bazílio',mic2:'Francis da Silva'},
+  '2027-02-27':{portao:'Carlos Almir',auditorio:'Rone Bazílio',mic1:'José Manoel',mic2:'Francis da Silva'}}},
+ som:{linhas:{
+  '2026-12-05':{som:'Lucas Lima',palco:'Rone Bazílio'},
+  '2026-12-19':{som:'Elissandro Rodrigues',palco:'Eli Rodrigues'},
+  '2027-01-30':{som:'Carlos Almir',palco:'Rone Bazílio'}}},
+ leitor:{inicio:'2026-11-07',rodizio:['Rone Bazílio','Carlos Almir','Eli Rodrigues','Vilson Meira','José Manoel','Gustavo Silva'],overrides:{}},
+ limpeza:{inicio:'2026-12-08',grupos:[
+  {nome:'Deocleciano',resp:'Fábio Limeira'},{nome:'Parque Santo Antonio',resp:'Elissandro Rodrigues'},
+  {nome:'Parque Otero',resp:'Lucas Lima'},{nome:'Altino Alves',resp:'José Sidney'}],overrides:{}},
+ presidencia:['Rone Bazílio','Vilson Meira','Eli Rodrigues','Rodrigo Lima','Fábio Limeira','Carlos Almir','Lucas Lima','Elissandro Rodrigues','José Manoel','Raimundo Limeira']
+};
+let qAtual='conferencia', qRef=new Date(2026,11,1);
+const Q_ABAS=[['conferencia','🎤 Conferência Pública'],['indicador','🚪 Indicadores e Microfones'],['som','🔊 Som e Palco'],['leitor','📖 Leitor de A Sentinela'],['limpeza','🧹 Limpeza'],['presidencia','🎙️ Sequência Presidência']];
+const norm=n=>(n||'').trim().toLowerCase();
+const isoDe=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const dataBR=iso=>{const[a,m,d]=iso.split('-');return d+'/'+m+'/'+a};
+function reunioesDoMes(ano,mes){const out=[];const d=new Date(ano,mes,1);
+ while(d.getMonth()===mes){if(d.getDay()===2||d.getDay()===6)out.push(new Date(d));d.setDate(d.getDate()+1)}return out}
+function leitorNome(d){const iso=isoDe(d);if(quadros.leitor.overrides[iso])return quadros.leitor.overrides[iso];
+ const ini=new Date(quadros.leitor.inicio+'T12:00:00');const sem=Math.round((d-ini)/(7*864e5));const n=quadros.leitor.rodizio.length;
+ return quadros.leitor.rodizio[((sem%n)+n)%n]}
+function limpezaSemana(terca){const ini=new Date(quadros.limpeza.inicio+'T12:00:00');
+ const sem=Math.round((terca-ini)/(7*864e5));const n=quadros.limpeza.grupos.length;
+ return quadros.limpeza.overrides[isoDe(terca)]||quadros.limpeza.grupos[((sem%n)+n)%n]}
+function dataDaSemana(semana){const meses={Janeiro:0,Fevereiro:1,'Março':2,Abril:3,Maio:4};
+ const m=String(semana).replace('fds-','').match(/(\d+)(?:-\d+)? de (\w+)/);if(!m||!(m[2] in meses))return null;
+ const d=new Date(2027,meses[m[2]],+m[1]);
+ if(String(semana).startsWith('fds-')){while(d.getDay()!==6)d.setDate(d.getDate()+1)}
+ else{while(d.getDay()!==4)d.setDate(d.getDate()+1)}
+ return isoDe(d)}
+/* Coleta todas as designações por data para a regra de não repetir */
+function designacoesNaData(iso){const out=[];const add=(nome,funcao)=>{if(nome)out.push({nome,funcao})};
+ (quadros.conferencia||[]).filter(c=>c.data===iso).forEach(c=>{add(c.presidente,'Presidente da Conferência Pública');if(norm(c.cong)==='local')add(c.orador,'Orador da Conferência Pública')});
+ const ind=(quadros.indicador.linhas||{})[iso];if(ind){add(ind.portao,'Indicador — Portão');add(ind.auditorio,'Indicador — Auditório');add(ind.mic1,'Microfone volante');add(ind.mic2,'Microfone volante')}
+ const sm=(quadros.som.linhas||{})[iso];if(sm){add(sm.som,'Som/Áudio');add(sm.palco,'Palco')}
+ const d=new Date(iso+'T12:00:00');
+ if(d.getDay()===6){add(leitorNome(d),'Leitor de A Sentinela');add(sabNome(d),'Serviço de campo aos sábados')}
+ const terca=new Date(d);if(d.getDay()===6)terca.setDate(d.getDate()-4);
+ if(d.getDay()===2||d.getDay()===6){const g=limpezaSemana(terca);if(g)add(g.resp,'Limpeza ('+g.nome+')')}
+ Object.keys(designacoes).forEach(sem=>{if(dataDaSemana(sem)===iso){const dd=designacoes[sem]||{};
+  add(dd.presidente,'Presidente da reunião');add(dd.leitor,'Leitor de A Sentinela (reunião)');
+  Object.keys(dd).filter(k=>/^p\d+$/.test(k)).forEach(k=>add(dd[k],'Parte da reunião'))}});
+ return out}
+function ultimaDesignacao(nome,antesISO){let ultima=null;
+ for(let i=0;i<370;i++){const d=new Date(antesISO+'T12:00:00');d.setDate(d.getDate()-i);
+  if(designacoesNaData(isoDe(d)).some(x=>norm(x.nome)===norm(nome))){ultima=isoDe(d);break}}
+ return ultima}
+function sugerirSubstitutos(iso,funcao){const ocupados=new Set(designacoesNaData(iso).map(x=>norm(x.nome)));
+ const palavra=funcao.toLowerCase().split(/[\s—-]+/)[0];
+ return pessoas.filter(p=>!ocupados.has(norm(p.name)))
+  .map(p=>({nome:p.name,priv:(p.privileges||'').toLowerCase().includes(palavra)?0:1,ultima:ultimaDesignacao(p.name,iso)||'0000-00-00'}))
+  .sort((a,b)=>a.priv-b.priv||a.ultima.localeCompare(b.ultima)).slice(0,5).map(x=>x.nome)}
+function validarDesignacao(iso,nome,funcao){if(!nome)return true;
+ const conflitos=designacoesNaData(iso).filter(x=>norm(x.nome)===norm(nome)&&x.funcao!==funcao);
+ if(!conflitos.length)return true;
+ const sug=sugerirSubstitutos(iso,funcao);
+ alert('⚠️ '+nome+' NÃO pode ser usado(a) em '+dataBR(iso)+' para "'+funcao+'": já está designado(a) nesse dia como '+
+  conflitos.map(c=>c.funcao).join(', ')+'.\n\nSugestões livres nessa data: '+(sug.join(', ')||'ninguém cadastrado livre — cadastre mais pessoas')+
+  '\n\nA designação não foi salva. Escolha uma das sugestões.');
+ return false}
+function conflitosExistentes(){const datas=new Set();
+ (quadros.conferencia||[]).forEach(c=>datas.add(c.data));
+ Object.keys(quadros.indicador.linhas||{}).forEach(d=>datas.add(d));
+ Object.keys(quadros.som.linhas||{}).forEach(d=>datas.add(d));
+ for(let i=0;i<26;i++){const d=new Date(2026,10,7+i*7);datas.add(isoDe(d))}
+ const out=[];
+ [...datas].sort().forEach(iso=>{const porNome={};
+  designacoesNaData(iso).forEach(x=>{(porNome[norm(x.nome)]=porNome[norm(x.nome)]||{nome:x.nome,funcoes:[]}).funcoes.push(x.funcao)});
+  Object.values(porNome).filter(x=>x.funcoes.length>1).forEach(x=>{
+   const sug=sugerirSubstitutos(iso,x.funcoes[1]);
+   out.push({iso,nome:x.nome,funcoes:x.funcoes,sug})})});
+ return out}
+async function qSalvar(){if(demoMode)return;const{error}=await sb.from('cong_quadros').upsert({id:1,dados:quadros,updated_at:new Date().toISOString()});
+ if(error)alert('Erro ao salvar: '+error.message)}
+function qMes(delta){qRef=new Date(qRef.getFullYear(),qRef.getMonth()+delta,1);renderQuadros()}
+function qImprimir(){document.body.classList.add('print-quadro');window.print();setTimeout(()=>document.body.classList.remove('print-quadro'),600)}
+function qSel(iso,campo,valor,funcao){const nomes=[...new Set(pessoas.map(p=>p.name))];
+ return '<select onchange="qEditar(\''+iso+'\',\''+campo+'\',this.value,\''+funcao+'\')"><option value="">—</option>'+
+  nomes.map(n=>'<option '+(n===valor?'selected':'')+'>'+n+'</option>').join('')+'</select>'}
+async function qEditar(iso,campo,valor,funcao){
+ if(valor&&!validarDesignacao(iso,valor,funcao)){renderQuadros();return}
+ const[mod,chave]=campo.split('.');
+ if(mod==='leitor'){if(valor)quadros.leitor.overrides[iso]=valor;else delete quadros.leitor.overrides[iso]}
+ else if(mod==='limpeza'){const g=quadros.limpeza.grupos.find(x=>x.nome===valor);
+  if(g)quadros.limpeza.overrides[iso]=g;else delete quadros.limpeza.overrides[iso]}
+ else{quadros[mod].linhas[iso]=quadros[mod].linhas[iso]||{};quadros[mod].linhas[iso][chave]=valor}
+ await qSalvar();renderQuadros()}
+async function qAddConferencia(){const c={data:$('qcData').value,tema:$('qcTema').value,orador:$('qcOrador').value,cong:$('qcCong').value,presidente:$('qcPres').value};
+ if(!c.data||!c.tema)return alert('Informe data e tema.');
+ if(c.presidente&&!validarDesignacao(c.data,c.presidente,'Presidente da Conferência Pública'))return;
+ quadros.conferencia.push(c);quadros.conferencia.sort((a,b)=>a.data.localeCompare(b.data));
+ await qSalvar();renderQuadros();alert('Conferência adicionada! ✅')}
+function folhaQuadro(titulo,cabecalho,linhas){return '<div class="folha-quadro"><div class="q-titulo">'+titulo+'</div><table><tr>'+
+ cabecalho.map(h=>'<th>'+h+'</th>').join('')+'</tr>'+linhas+'</table></div>'}
+function renderQuadros(){const abas=$('qAbas');if(!abas)return;
+ abas.innerHTML=Q_ABAS.map(([id,nome])=>'<button class="btn'+(qAtual===id?' on':'')+'" onclick="qAtual=\''+id+'\';renderQuadros()">'+nome+'</button>').join('');
+ $('qMesRotulo').textContent=SAB_MESES[qRef.getMonth()]+' / '+qRef.getFullYear();
+ $('qFormConf').classList.toggle('hidden',qAtual!=='conferencia');
+ const conf=conflitosExistentes();
+ $('qConflitos').innerHTML=conf.length?'<div class="conflito"><b>⚠️ Conferência de conflitos (mesma pessoa em designações diferentes no mesmo dia)</b>'+
+  conf.map(c=>'<br>• <b>'+dataBR(c.iso)+'</b> — '+c.nome+': '+c.funcoes.join(' + ')+'. Sugestões de substituto: '+(c.sug.join(', ')||'—')).join('')+
+  '<br><small>Nada foi alterado automaticamente; ajuste manualmente no modo ✏️ Editar.</small></div>'
+  :'<div class="alert">✅ Conferência feita: nenhuma pessoa repetida em designações diferentes na mesma data.</div>';
+ const editar=$('qEditar')&&$('qEditar').checked;const hoje=isoDe(new Date());
+ const ano=qRef.getFullYear(),mes=qRef.getMonth();let html='';
+ if(qAtual==='conferencia'){
+  const lista=(quadros.conferencia||[]).filter(c=>c.data.startsWith(ano+'-'+String(mes+1).padStart(2,'0')));
+  html=folhaQuadro('Conferência Pública — '+SAB_MESES[mes]+' '+ano,['Data','Tema','Orador','Congregação','Presidente'],
+   (lista.length?lista:[{data:'',tema:'Sem conferências cadastradas neste mês',orador:'',cong:'',presidente:''}])
+   .map(c=>'<tr'+(c.data===hoje?' class="hoje"':'')+'><td class="data">'+(c.data?dataBR(c.data):'')+'</td><td>'+c.tema+'</td><td class="nome">'+c.orador+'</td><td>'+c.cong+'</td><td class="nome">'+c.presidente+'</td></tr>').join(''))}
+ else if(qAtual==='indicador'||qAtual==='som'){
+  const ind=qAtual==='indicador';
+  html=folhaQuadro((ind?'Indicadores e Microfones':'Som e Palco')+' — '+SAB_MESES[mes]+' '+ano,
+   ind?['Data','Portão','Auditório','Microfone','Microfone']:['Data','Som / Áudio','Palco'],
+   reunioesDoMes(ano,mes).map(d=>{const iso=isoDe(d);const l=(quadros[qAtual].linhas||{})[iso]||{};
+    const cel=(campo,funcao)=>'<td class="nome">'+(editar?qSel(iso,qAtual+'.'+campo,l[campo]||'',funcao):(l[campo]||'—'))+'</td>';
+    return '<tr'+(iso===hoje?' class="hoje"':'')+'><td class="data">'+String(d.getDate()).padStart(2,'0')+'/'+SAB_ABREV[mes]+(d.getDay()===6?'-SÁB':'-TER')+'</td>'+
+     (ind?cel('portao','Indicador — Portão')+cel('auditorio','Indicador — Auditório')+cel('mic1','Microfone volante')+cel('mic2','Microfone volante')
+         :cel('som','Som/Áudio')+cel('palco','Palco'))+'</tr>'}).join(''))}
+ else if(qAtual==='leitor'){
+  html=folhaQuadro('Leitor de A Sentinela — '+SAB_MESES[mes]+' '+ano,['Data','Leitor'],
+   sabSabadosDoMes(ano,mes).map(d=>{const iso=isoDe(d);
+    return '<tr'+(iso===hoje?' class="hoje"':'')+'><td class="data">'+String(d.getDate()).padStart(2,'0')+'/'+SAB_ABREV[mes]+'-SÁB</td><td class="nome">'+
+     (editar?qSel(iso,'leitor',quadros.leitor.overrides[iso]||'','Leitor de A Sentinela')+' <small>(automático: '+leitorNome(d)+')</small>':leitorNome(d))+'</td></tr>'}).join(''))}
+ else if(qAtual==='limpeza'){
+  const tercas=reunioesDoMes(ano,mes).filter(d=>d.getDay()===2);
+  html=folhaQuadro('Limpeza do Salão do Reino — '+SAB_MESES[mes]+' '+ano,['Semana (ter / sáb)','Grupo','Responsável'],
+   tercas.map(t=>{const sab=new Date(t);sab.setDate(t.getDate()+4);const iso=isoDe(t);const g=limpezaSemana(t);
+    const sel='<select onchange="qEditar(\''+iso+'\',\'limpeza\',this.value,\'Limpeza\')"><option value="">(automático) '+g.nome+'</option>'+
+     quadros.limpeza.grupos.map(x=>'<option '+(quadros.limpeza.overrides[iso]&&quadros.limpeza.overrides[iso].nome===x.nome?'selected':'')+'>'+x.nome+'</option>').join('')+'</select>';
+    return '<tr><td class="data">'+String(t.getDate()).padStart(2,'0')+'/'+SAB_ABREV[t.getMonth()]+' e '+String(sab.getDate()).padStart(2,'0')+'/'+SAB_ABREV[sab.getMonth()]+'</td><td class="nome">'+(editar?sel:g.nome)+'</td><td class="nome">'+g.resp+'</td></tr>'}).join(''))}
+ else if(qAtual==='presidencia'){
+  html=folhaQuadro('Sequência de Presidência',['Ordem','Nome'],
+   quadros.presidencia.map((n,i)=>'<tr><td class="data">'+(i+1)+'º</td><td class="nome">'+n+'</td></tr>').join(''))+
+   '<p style="color:#a9b8cc">Rodízio usado para sugerir os próximos presidentes das reuniões e conferências.</p>'}
+ $('qFolha').innerHTML=html}
+function quadrosFolhasResumo(){
+ const m=mesAtual();const[ano,mes]=m.split('-').map(Number);
+ const conf=(quadros.conferencia||[]).filter(c=>c.data.startsWith(m));
+ return folha('🎤 Conferência Pública — '+m,conf.length?conf.map(c=>'<b>'+dataBR(c.data)+'</b> — '+c.tema+'<br>Orador: <b>'+c.orador+'</b> ('+c.cong+') • Presidente: <b>'+c.presidente+'</b>'):['Sem conferências neste mês'])
+ +folha('🚪 Indicadores e Microfones — '+m,reunioesDoMes(ano,mes-1).map(d=>{const l=(quadros.indicador.linhas||{})[isoDe(d)]||{};
+   return '<b>'+dataBR(isoDe(d))+'</b> — Portão: '+(l.portao||'—')+' • Auditório: '+(l.auditorio||'—')+' • Microfones: '+(l.mic1||'—')+' / '+(l.mic2||'—')}))
+ +folha('🔊 Som e Palco — '+m,reunioesDoMes(ano,mes-1).map(d=>{const l=(quadros.som.linhas||{})[isoDe(d)]||{};
+   return '<b>'+dataBR(isoDe(d))+'</b> — Som: '+(l.som||'—')+' • Palco: '+(l.palco||'—')}))
+ +folha('📖 Leitor de A Sentinela — '+m,sabSabadosDoMes(ano,mes-1).map(d=>'<b>'+dataBR(isoDe(d))+'</b> — '+leitorNome(d)))
+ +folha('🧹 Limpeza — '+m,reunioesDoMes(ano,mes-1).filter(d=>d.getDay()===2).map(t=>{const g=limpezaSemana(t);
+   return '<b>Semana de '+dataBR(isoDe(t))+'</b> — '+g.nome+' ('+g.resp+')'}))}
 
 /* ===== Serviço de Campo aos Sábados ===== */
 const SAB_MESES=['JANEIRO','FEVEREIRO','MARÇO','ABRIL','MAIO','JUNHO','JULHO','AGOSTO','SETEMBRO','OUTUBRO','NOVEMBRO','DEZEMBRO'];
@@ -202,7 +402,7 @@ function sabFolha(delta){sabInicioFolha=new Date(sabInicioFolha.getFullYear(),sa
 function sabIrPeriodo(v){const[a,m]=v.split('-').map(Number);sabInicioFolha=new Date(a,m-1,1);renderSabados()}
 function sabImprimir(){document.body.classList.add('print-sabados');window.print();
  setTimeout(()=>document.body.classList.remove('print-sabados'),600)}
-async function sabTrocar(iso,valor){sab.overrides=sab.overrides||{};
+async function sabTrocar(iso,valor){if(valor&&!validarDesignacao(iso,valor,'Serviço de campo aos sábados')){renderSabados();return}sab.overrides=sab.overrides||{};
  if(valor)sab.overrides[iso]=valor;else delete sab.overrides[iso];
  await sabSalvar();renderSabados()}
 function sabCongelarPassado(){/* preserva meses já passados ao mudar o rodízio */
