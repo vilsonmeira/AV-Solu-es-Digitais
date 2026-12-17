@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Escala de Trabalho e Folga</title>
+<meta name="description" content="Escala de trabalho e folga dos funcionários: 5x2, 6x1, 12x36, calendário, relatório e PDF.">
+<meta name="theme-color" content="#0b3d2e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<style>
+*{box-sizing:border-box}html,body{margin:0;padding:0}
+body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#eef3f0;color:#14231c;font-size:16px}
+header{background:linear-gradient(135deg,#0b3d2e,#127a52);color:#fff;padding:16px;padding-top:calc(16px + env(safe-area-inset-top))}
+header h1{margin:0;font-size:22px}header p{margin:4px 0 0;opacity:.9;font-size:14px}
+.wrap{max-width:980px;margin:auto;padding:14px}
+.card{background:#fff;border-radius:16px;padding:16px;margin:0 0 14px;box-shadow:0 2px 10px rgba(0,0,0,.07)}
+button,.btn{font:inherit;font-weight:700;border:0;border-radius:12px;padding:12px 16px;background:#127a52;color:#fff;cursor:pointer;text-decoration:none;display:inline-block;text-align:center}
+button.alt,.btn.alt{background:#e3efe8;color:#0b3d2e}button.warn{background:#c0392b}button.gold{background:#e8a100;color:#231a00}
+button:disabled{opacity:.5}input,select,textarea{font:inherit;width:100%;padding:12px;border:1.5px solid #c4d4ca;border-radius:12px;margin:4px 0 12px;background:#fff}
+label{font-weight:700;font-size:14px}.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:140px}
+nav.tabs{display:flex;gap:8px;overflow-x:auto;padding:12px 14px 2px;max-width:980px;margin:auto}
+nav.tabs button{background:#dbe8df;color:#0b3d2e;white-space:nowrap}nav.tabs button.on{background:#0b3d2e;color:#fff}
+.seg{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.seg button{background:#e3efe8;color:#0b3d2e}.seg button.on{background:#127a52;color:#fff}
+.badge{display:inline-block;border-radius:999px;padding:3px 11px;font-size:13px;font-weight:700}
+.b-trabalho{background:#d8f3e3;color:#0b5c38}.b-folga{background:#e2e8f5;color:#274b8f}.b-ferias{background:#fdeec9;color:#8a5d00}
+.b-falta{background:#fbdcdc;color:#8f1d1d}.b-troca{background:#ead9fb;color:#5b2a86}.b-inativo{background:#ddd;color:#555}
+.emp{display:flex;justify-content:space-between;gap:10px;align-items:center;border-bottom:1px solid #e5ede8;padding:11px 0}
+.emp:last-child{border-bottom:0}.small{font-size:13px;color:#5b6f64}.msg{padding:12px;border-radius:12px;margin:10px 0;display:none}
+.msg.err{display:block;background:#fbdcdc;color:#8f1d1d}.msg.ok{display:block;background:#d8f3e3;color:#0b5c38}
+#zoomBox{overflow:auto;border:1px solid #dbe8df;border-radius:14px;background:#fbfdfc}
+#cal{padding:10px;transform-origin:0 0}
+table.cal{border-collapse:separate;border-spacing:5px;width:100%}
+table.cal th{font-size:calc(13px*var(--z,1));color:#0b3d2e}
+td.day{background:#fff;border:1.5px solid #dbe8df;border-radius:12px;vertical-align:top;padding:7px;min-width:calc(96px*var(--z,1));cursor:pointer}
+td.day.hoje{border-color:#e8a100;box-shadow:0 0 0 2px #fdeec9}
+td.day .dnum{font-weight:800;font-size:calc(15px*var(--z,1))}
+td.day .who{font-size:calc(12.5px*var(--z,1));line-height:1.45;margin-top:4px}
+td.day.out{opacity:.35}
+.daylist .emp{font-size:calc(16px*var(--z,1))}
+table.rep{width:100%;border-collapse:collapse}table.rep th,table.rep td{padding:9px;border-bottom:1px solid #e5ede8;text-align:left}
+dialog{border:0;border-radius:18px;padding:0;max-width:min(94vw,520px);width:100%}
+dialog .in{padding:18px}dialog::backdrop{background:rgba(0,0,0,.5)}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.kpi div{background:#eef7f1;border-radius:14px;padding:14px;text-align:center}.kpi b{font-size:28px;display:block;color:#0b3d2e}
+.hidden{display:none!important}.center{text-align:center}
+#printArea{display:none}
+@media print{
+ @page{size:A4 landscape;margin:8mm}
+ body>*{display:none!important}
+ #printArea{display:block!important;color:#000}
+ #printArea table{width:100%;border-collapse:collapse;font-size:10.5pt}
+ #printArea th,#printArea td{border:1px solid #999;padding:4px 6px;text-align:left}
+ #printArea h1{font-size:16pt;margin:0 0 4px}#printArea p{margin:0 0 10px}
+}
+</style></head><body>
+<header><h1>📅 Escala de Trabalho e Folga</h1><p id="sub">Hortifruti Jardim Celeste · AV Soluções Digitais</p></header>
+
+<main class="wrap" id="loginView">
+ <div class="card" id="setupCard" style="display:none">
+  <h2>👋 Primeiro acesso do administrador</h2>
+  <p>Crie o administrador deste aparelho. Depois cadastre os funcionários e monte as escalas.</p>
+  <label>Seu nome</label><input id="suNome" autocomplete="name" placeholder="Ex.: Vilson Meira">
+  <label>Seu celular (será seu login)</label><input id="suCel" inputmode="tel" autocomplete="tel" placeholder="DDD + número">
+  <label>Crie sua senha (8 caracteres ou mais)</label><input id="suSenha" type="password" autocomplete="new-password">
+  <label>Repita a senha</label><input id="suSenha2" type="password" autocomplete="new-password">
+  <div class="msg" id="suMsg"></div>
+  <button id="suBtn" style="width:100%">Criar administrador e entrar</button>
+  <p class="center">ou</p>
+  <button class="gold" id="demoBtn2" style="width:100%">Entrar como teste (7 dias grátis)</button>
+ </div>
+ <div class="card" id="loginCard">
+  <h2>🔒 Área exclusiva</h2>
+  <p>Entre pelo <strong>celular cadastrado</strong>. O nome só aparece depois que o número é reconhecido.</p>
+  <label>Celular cadastrado</label><input id="liCel" inputmode="tel" autocomplete="tel" placeholder="DDD + número">
+  <p id="liQuem" class="small"></p>
+  <label>Senha</label><input id="liSenha" type="password" autocomplete="current-password" placeholder="Sua senha (no 1º acesso do funcionário: o celular cadastrado)">
+  <div class="msg" id="liMsg"></div>
+  <button id="liBtn" style="width:100%">Entrar</button>
+  <p class="center"><a href="#" id="forgotLink">Esqueci minha senha</a></p>
+  <hr>
+  <button class="gold" id="demoBtn" style="width:100%">Entrar como teste (7 dias grátis)</button>
+  <p class="small center" id="trialInfo">Demonstração com funcionários fictícios, sem alterar dados reais. Também funciona com usuário <b>teste</b> e senha <b>teste</b> no campo do celular.</p>
+  <button class="alt hidden" id="installBtn" style="width:100%">📲 Instalar aplicativo</button>
+  <p class="small">📍 Nesta versão os dados ficam <b>neste aparelho</b>. Para valer em todos os celulares, o próximo passo é a nuvem.</p>
+ </div>
+</main>
+
+<div id="appView" class="hidden">
+ <nav class="tabs" id="tabs"></nav>
+ <main class="wrap" id="screen"></main>
+</div>
+
+<dialog id="dlg"><div class="in" id="dlgIn"></div></dialog>
+<div id="printArea"></div>
+
+<script>
+'use strict';
+/* ===== Escala de Trabalho e Folga — versão web v1 ===== */
+var $=function(s){return document.querySelector(s)};
+var DIAS=['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
+var MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+var STATUS={trabalho:'Trabalho',folga:'Folga',ferias:'Férias',falta:'Falta',troca:'Troca'};
+var TURNOS=['Manhã 07h–15h','Tarde 15h–23h','Noite 23h–07h','Comercial 08h–17h','12h (12x36)','Personalizado'];
+var WHATS_ADMIN='5511910592208';
+var SUPABASE_URL='https://zeejleodbzmtvtowwhaq.supabase.co';
+var SUPABASE_KEY='sb_publishable_vMyY7rBOPp2blqEnrkRZJQ_NDuQ1btd';
+var PLANOS=[{dias:30,rotulo:'30 dias',preco:'R$ 5,00'},{dias:60,rotulo:'60 dias',preco:'R$ 9,50'},{dias:120,rotulo:'120 dias',preco:'R$ 18,00'},{dias:240,rotulo:'240 dias',preco:'R$ 34,00'},{dias:365,rotulo:'12 meses',preco:'R$ 48,00'}];
+
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function soDig(s){return String(s||'').replace(/\D/g,'').replace(/^55(?=\d{10,11}$)/,'')}
+function dstr(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function parseD(s){var p=String(s).split('-');return new Date(+p[0],+p[1]-1,+p[2])}
+function addDias(d,n){var x=new Date(d);x.setDate(x.getDate()+n);return x}
+function hoje(){var d=new Date();d.setHours(0,0,0,0);return d}
+function fmtD(d){return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear()}
+
+/* ---------- padrões de escala ---------- */
+function cicloDe(emp){
+ if(emp.padrao==='5x2')return{trab:5,folga:2};
+ if(emp.padrao==='6x1')return{trab:6,folga:1};
+ if(emp.padrao==='12x36')return{trab:1,folga:1};
+ return{trab:Math.max(1,+emp.customTrab||5),folga:Math.max(1,+emp.customFolga||2)};
+}
+function statusPadrao(emp,data){
+ var ini=parseD(emp.inicio||dstr(hoje()));
+ var diff=Math.round((data-ini)/86400000);
+ var c=cicloDe(emp),tam=c.trab+c.folga;
+ var pos=((diff%tam)+tam)%tam;
+ return pos<c.trab?'trabalho':'folga';
+}
+function statusDia(emp,data){
+ var ov=(DB.overrides[emp.id]||{})[dstr(data)];
+ return ov||statusPadrao(emp,data);
+}
+function horasDia(emp){return emp.padrao==='12x36'?12:(+emp.horas||8)}
+
+/* ---------- dados ---------- */
+var DB=null,SESS=null,DEMO=false;
+function seedDemo(){
+ var ini=dstr(addDias(hoje(),-9));
+ var f=function(id,nome,funcao,padrao,turno,off){return{id:id,nome:nome,funcao:funcao,cel:'1190000000'+id,turno:turno,horas:padrao==='12x36'?12:8,padrao:padrao,customTrab:4,customFolga:2,inicio:dstr(addDias(hoje(),off)),ativo:true,hash:'',salt:'',inicial:true}};
+ return{empresa:'Empresa Demonstração',admin:{nome:'Administrador (teste)',cel:'',hash:'',salt:''},
+  funcionarios:[f(1,'Ana Souza (fictícia)','Caixa','6x1','Manhã 07h–15h',-9),f(2,'Bruno Lima (fictício)','Estoquista','5x2','Comercial 08h–17h',-9),
+   f(3,'Carla Mendes (fictícia)','Atendente','12x36','12h (12x36)',-8),f(4,'Diego Santos (fictício)','Entregador','personalizado','Tarde 15h–23h',-6)],
+  overrides:{}};
+}
+function loadDB(){
+ if(DEMO){DB=seedDemo();return}
+ try{DB=JSON.parse(localStorage.getItem('etf_v1')||'null')}catch(e){DB=null}
+ if(!DB)DB={empresa:'Hortifruti Jardim Celeste',admin:null,funcionarios:[],overrides:{}};
+}
+function saveDB(){if(!DEMO){try{localStorage.setItem('etf_v1',JSON.stringify(DB))}catch(e){}}}
+function empById(id){return DB.funcionarios.find(function(f){return f.id===id})}
+function ativos(){return DB.funcionarios.filter(function(f){return f.ativo})}
+
+/* ---------- senha (hash com sal) ---------- */
+function novoSal(){return Math.random().toString(36).slice(2)+Date.now().toString(36)}
+async function hashSenha(senha,sal){
+ var txt=sal+'|'+senha;
+ if(crypto&&crypto.subtle){var buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(txt));
+  return Array.from(new Uint8Array(buf)).map(function(b){return b.toString(16).padStart(2,'0')}).join('')}
+ var h=0;for(var i=0;i<txt.length;i++){h=(h*31+txt.charCodeAt(i))>>>0}return 'h'+h;
+}
+async function definirSenha(obj,senha){obj.salt=novoSal();obj.hash=await hashSenha(senha,obj.salt)}
+async function conferirSenha(obj,senha){return obj.hash&&(await hashSenha(senha,obj.salt))===obj.hash}
+function msg(id,texto,ok){var e=$(id);e.textContent=texto;e.className='msg '+(ok?'ok':'err')}
+
+/* ---------- trial / licença ---------- */
+function trialEstado(){
+ var ini=+localStorage.getItem('etf_trial_inicio')||0;
+ var lic=+localStorage.getItem('etf_licenca_expira')||0;
+ var agora=Date.now();
+ return{licenca:lic>agora?Math.ceil((lic-agora)/86400000):0,
+  trial:ini?Math.max(0,Math.ceil((ini+7*86400000-agora)/86400000)):7,comecou:!!ini};
+}
+async function ativarLicenca(codigo){
+ try{
+  var r=await fetch(SUPABASE_URL+'/rest/v1/rpc/licenca_ativar',{method:'POST',
+   headers:{'Content-Type':'application/json',apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY},
+   body:JSON.stringify({p_app:'escala-trabalho',p_codigo:String(codigo||'').trim()})});
+  var dados=await r.json().catch(function(){return null});
+  var res=Array.isArray(dados)?dados[0]:dados;
+  if(!r.ok||!res||res.ok!==true)return{ok:false,msg:(res&&res.msg)||'Código inválido. Confira e tente de novo.'};
+  var exp=res.expira_em?Date.parse(res.expira_em):Date.now()+(+res.dias||30)*86400000;
+  localStorage.setItem('etf_licenca_expira',String(exp));
+  return{ok:true,msg:'Licença ativada até '+fmtD(new Date(exp))+'.'};
+ }catch(e){return{ok:false,msg:'Sem conexão para validar o código.'}}
+}
+</script>
+<script>
+'use strict';
+/* ---------- login ---------- */
+function identificar(cel){
+ var d=soDig(cel);if(d.length<10)return null;
+ if(DB.admin&&soDig(DB.admin.cel)===d)return{tipo:'admin',obj:DB.admin,nome:DB.admin.nome};
+ var f=DB.funcionarios.find(function(x){return soDig(x.cel)===d});
+ return f?{tipo:'func',obj:f,nome:f.nome}:null;
+}
+function refreshLogin(){
+ loadDB();
+ var temAdmin=!!DB.admin;
+ $('#setupCard').style.display=temAdmin?'none':'block';
+ $('#loginCard').style.display=temAdmin?'block':'none';
+ var t=trialEstado();
+ $('#trialInfo').innerHTML=t.licenca?('Licença ativa: '+t.licenca+' dia(s) restante(s). Demonstração liberada.')
+  :('Demonstração com funcionários fictícios: <b>'+t.trial+' de 7 dia(s) grátis</b> neste aparelho. Também funciona com usuário <b>teste</b> e senha <b>teste</b>.');
+}
+$('#liCel').addEventListener('input',function(){
+ loadDB();var q=identificar(this.value);
+ $('#liQuem').textContent=q?('✅ Identificado: '+q.nome+'. Agora coloque sua senha.'):(soDig(this.value).length>=10?'Celular não encontrado.':'');
+});
+$('#suBtn').onclick=async function(){
+ var nome=$('#suNome').value.trim(),cel=soDig($('#suCel').value),s1=$('#suSenha').value,s2=$('#suSenha2').value;
+ if(!nome||cel.length<10)return msg('#suMsg','Preencha nome e celular com DDD.');
+ if(s1.length<8)return msg('#suMsg','A senha precisa de 8 caracteres ou mais.');
+ if(s1!==s2)return msg('#suMsg','As senhas não conferem.');
+ loadDB();DB.admin={nome:nome,cel:cel,hash:'',salt:''};await definirSenha(DB.admin,s1);saveDB();
+ entrar({tipo:'admin',nome:nome});
+};
+$('#liBtn').onclick=async function(){
+ var celTxt=$('#liCel').value.trim(),senha=$('#liSenha').value;
+ if(celTxt.toLowerCase()==='teste'&&senha==='teste')return entrarDemo();
+ loadDB();var q=identificar(celTxt);
+ if(!q)return msg('#liMsg','Celular não encontrado. Confira o número cadastrado.');
+ if(q.tipo==='func'&&!q.obj.ativo)return msg('#liMsg','Funcionário inativo. Fale com o administrador.');
+ if(q.tipo==='func'&&q.obj.tempHash&&Date.now()<q.obj.tempExp&&await conferirSenha({hash:q.obj.tempHash,salt:q.obj.tempSalt},senha)){
+  q.obj.tempHash='';saveDB();entrar({tipo:'func',id:q.obj.id,nome:q.obj.nome});return trocarSenha(q.obj,true);
+ }
+ if(q.tipo==='func'&&q.obj.inicial&&soDig(senha)===soDig(q.obj.cel)&&senha){
+  entrar({tipo:'func',id:q.obj.id,nome:q.obj.nome});return trocarSenha(q.obj,true);
+ }
+ if(await conferirSenha(q.obj,senha))return entrar(q.tipo==='admin'?{tipo:'admin',nome:q.nome}:{tipo:'func',id:q.obj.id,nome:q.nome});
+ msg('#liMsg','Senha incorreta. Confira ou toque em “Esqueci minha senha”.');
+};
+function entrarDemo(){
+ var t=trialEstado();
+ if(!t.licenca&&t.comecou&&t.trial<=0){msg('#liMsg','O teste de 7 dias acabou neste aparelho. Assine para continuar — veja os planos após entrar como administrador ou fale no WhatsApp.');return}
+ if(!t.comecou)localStorage.setItem('etf_trial_inicio',String(Date.now()));
+ DEMO=true;loadDB();entrar({tipo:'admin',nome:'Administrador (teste)',demo:true});
+}
+$('#demoBtn').onclick=entrarDemo;var d2=$('#demoBtn2');if(d2)d2.onclick=entrarDemo;
+$('#forgotLink').onclick=function(ev){
+ ev.preventDefault();loadDB();var q=identificar($('#liCel').value);
+ if(!q){msg('#liMsg','Digite primeiro seu celular cadastrado.');return}
+ abrirDlg('<h3>Esqueci minha senha</h3><p>Gere uma senha temporária para o seu WhatsApp cadastrado (vale 30 minutos) ou peça ajuda ao administrador.</p>'+
+ '<div class="row"><button id="fgTemp">📲 Gerar temporária p/ meu WhatsApp</button>'+
+ '<a class="btn alt" target="_blank" rel="noopener" href="https://wa.me/'+WHATS_ADMIN+'?text='+encodeURIComponent('Olá, Vilson! Esqueci minha senha do Escala de Trabalho e Folga ('+q.nome+'). Pode me ajudar?')+'">Pedir ajuda ao administrador</a></div>'+
+ '<p><button class="alt" onclick="fecharDlg()">Voltar</button></p>');
+ $('#fgTemp').onclick=async function(){
+  var temp=String(Math.floor(100000+Math.random()*900000));
+  q.obj.tempSalt=novoSal();q.obj.tempHash=await hashSenha(temp,q.obj.tempSalt);q.obj.tempExp=Date.now()+30*60000;saveDB();
+  var num='55'+soDig(q.obj.cel);
+  window.open('https://wa.me/'+num+'?text='+encodeURIComponent('Sua senha temporária do Escala de Trabalho e Folga é '+temp+' (vale 30 minutos). Ao entrar, crie sua senha de 8+ caracteres.'),'_blank');
+  fecharDlg();msg('#liMsg','Senha temporária gerada. Toque em enviar no WhatsApp e use o código para entrar.',true);
+ };
+};
+function trocarSenha(obj,obrigatoria){
+ abrirDlg('<h3>🔐 Crie sua senha</h3><p>'+(obrigatoria?'No primeiro acesso, troque a senha inicial por uma sua, com 8 caracteres ou mais.':'Defina uma nova senha com 8 caracteres ou mais.')+'</p>'+
+ '<label>Nova senha</label><input id="ns1" type="password" autocomplete="new-password">'+
+ '<label>Repita</label><input id="ns2" type="password" autocomplete="new-password"><div class="msg" id="nsMsg"></div>'+
+ '<div class="row"><button id="nsOk">Salvar senha</button>'+(obrigatoria?'':'<button class="alt" onclick="fecharDlg()">Cancelar</button>')+'</div>');
+ $('#nsOk').onclick=async function(){
+  var a=$('#ns1').value,b=$('#ns2').value;
+  if(a.length<8)return msg('#nsMsg','A senha precisa de 8 caracteres ou mais.');
+  if(a!==b)return msg('#nsMsg','As senhas não conferem.');
+  if(soDig(a)===soDig(obj.cel))return msg('#nsMsg','Não use o próprio celular como senha.');
+  await definirSenha(obj,a);obj.inicial=false;saveDB();fecharDlg();render();
+ };
+}
+function abrirDlg(html){$('#dlgIn').innerHTML=html;var d=$('#dlg');if(!d.open)d.showModal()}
+function fecharDlg(){$('#dlg').close()}
+
+/* ---------- app ---------- */
+var TELA='hoje',VISAO='mes',CURSOR=hoje(),ZOOM=1.6,FILTRO='todos';
+function entrar(sess){
+ SESS=sess;$('#loginView').classList.add('hidden');$('#appView').classList.remove('hidden');
+ $('#sub').textContent=(DEMO?'🧪 Demonstração · ':'')+DB.empresa+' · '+sess.nome+(sess.tipo==='admin'?' (administrador)':'');
+ TELA=sess.tipo==='admin'?'hoje':'minha';render();
+}
+function sair(){SESS=null;DEMO=false;$('#appView').classList.add('hidden');$('#loginView').classList.remove('hidden');refreshLogin()}
+function abas(){
+ var admin=SESS.tipo==='admin';
+ var lista=admin?[['hoje','🏠 Hoje'],['escala','📅 Escala'],['funcs','👥 Funcionários'],['rel','📊 Relatório'],['assinatura','💰 Assinatura']]
+  :[['minha','🙋 Minha escala'],['escala','📅 Escala completa']];
+ lista.push(['sair','⎋ Sair']);
+ $('#tabs').innerHTML=lista.map(function(a){return '<button data-t="'+a[0]+'" class="'+(TELA===a[0]?'on':'')+'">'+a[1]+'</button>'}).join('');
+ document.querySelectorAll('#tabs button').forEach(function(b){b.onclick=function(){
+  if(b.dataset.t==='sair')return sair();TELA=b.dataset.t;render()}});
+}
+function badge(st){return '<span class="badge b-'+st+'">'+STATUS[st]+'</span>'}
+function listaDia(data,soId){
+ return ativos().filter(function(f){return !soId||f.id===soId}).map(function(f){
+  var st=statusDia(f,data);
+  return '<div class="emp"><div><b>'+esc(f.nome)+'</b><div class="small">'+esc(f.funcao||'')+' · '+esc(f.turno||'')+' · '+esc(f.padrao)+'</div></div>'+badge(st)+'</div>';
+ }).join('')||'<p>Nenhum funcionário ativo cadastrado.</p>';
+}
+function render(){
+ abas();var s=$('#screen');
+ if(TELA==='hoje')return telaHoje(s);
+ if(TELA==='escala')return telaEscala(s,false);
+ if(TELA==='minha')return telaEscala(s,true);
+ if(TELA==='funcs')return telaFuncs(s);
+ if(TELA==='rel')return telaRel(s);
+ if(TELA==='assinatura')return telaAssinatura(s);
+}
+function telaHoje(s){
+ var h=hoje(),trab=ativos().filter(function(f){return['trabalho','troca'].includes(statusDia(f,h))});
+ var folga=ativos().filter(function(f){return statusDia(f,h)==='folga'});
+ s.innerHTML='<div class="card"><h2>Hoje, '+DIAS[h.getDay()]+' '+fmtD(h)+'</h2>'+
+ '<div class="kpi"><div><b>'+trab.length+'</b>trabalhando</div><div><b>'+folga.length+'</b>de folga</div><div><b>'+ativos().length+'</b>funcionários ativos</div></div></div>'+
+ '<div class="card"><h3>👥 Equipe de hoje</h3>'+listaDia(h)+'</div>'+
+ '<div class="card"><div class="row"><button onclick="TELA=\'escala\';render()">📅 Ver escala</button>'+
+ '<button class="alt" onclick="compartilharHoje()">📲 Enviar escala de hoje no WhatsApp</button></div>'+
+ '<p class="small">Dados salvos neste aparelho'+(DEMO?' (demonstração com fictícios)':'')+'.</p></div>';
+}
+function compartilharHoje(){
+ var h=hoje(),linhas=ativos().map(function(f){return '• '+f.nome+' — '+STATUS[statusDia(f,h)]+' ('+(f.turno||'')+')'});
+ var txt='📅 Escala de '+fmtD(h)+' — '+DB.empresa+'\n'+linhas.join('\n');
+ window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank');
+}
+</script>
+<script>
+'use strict';
+/* ---------- escala: dia/semana/mês + zoom ---------- */
+function tituloPeriodo(){
+ if(VISAO==='dia')return DIAS[CURSOR.getDay()]+', '+fmtD(CURSOR);
+ if(VISAO==='semana'){var ini=addDias(CURSOR,-CURSOR.getDay());return 'Semana de '+fmtD(ini)+' a '+fmtD(addDias(ini,6))}
+ return MESES[CURSOR.getMonth()]+' de '+CURSOR.getFullYear();
+}
+function telaEscala(s,minha){
+ var soId=minha?SESS.id:null;
+ var opts='<option value="todos">Todos os funcionários</option>'+ativos().map(function(f){
+  return '<option value="'+f.id+'"'+(String(FILTRO)===String(f.id)?' selected':'')+'>'+esc(f.nome)+'</option>'}).join('');
+ s.innerHTML='<div class="card"><h2>'+(minha?'🙋 Minha escala':'📅 Escala')+'</h2>'+
+ '<div class="seg">'+['dia','semana','mes'].map(function(v){return '<button data-v="'+v+'" class="'+(VISAO===v?'on':'')+'">'+({dia:'📅 Dia',semana:'🗓️ Semana',mes:'📆 Mês'})[v]+'</button>'}).join('')+'</div>'+
+ '<div class="row"><button class="alt" id="ant">‹ Anterior</button><button class="alt" id="hj">Hoje</button><button class="alt" id="prox">Próximo ›</button></div>'+
+ '<h3 class="center" style="text-transform:capitalize">'+tituloPeriodo()+'</h3>'+
+ (minha?'':'<label>Funcionário</label><select id="filtro">'+opts+'</select>')+
+ '<div class="seg"><button id="zMenos">−</button><button id="zNormal" class="alt">⤢ Normal</button><button id="zMais">+</button><span class="small" id="zPct"></span></div>'+
+ '<div id="zoomBox"><div id="cal" style="--z:'+ZOOM+'">'+calHTML(soId)+'</div></div>'+
+ '<p class="small">'+(SESS.tipo==='admin'&&!minha?'Toque em um dia para editar trabalho, folga, férias, falta ou troca.':'Somente leitura.')+
+ ' Pinça com dois dedos também amplia.</p></div>';
+ s.querySelectorAll('[data-v]').forEach(function(b){b.onclick=function(){VISAO=b.dataset.v;render()}});
+ var passo=VISAO==='dia'?1:VISAO==='semana'?7:0;
+ $('#ant').onclick=function(){CURSOR=passo?addDias(CURSOR,-passo):new Date(CURSOR.getFullYear(),CURSOR.getMonth()-1,1);render()};
+ $('#prox').onclick=function(){CURSOR=passo?addDias(CURSOR,passo):new Date(CURSOR.getFullYear(),CURSOR.getMonth()+1,1);render()};
+ $('#hj').onclick=function(){CURSOR=hoje();render()};
+ var f=$('#filtro');if(f)f.onchange=function(){FILTRO=f.value;render()};
+ function setZoom(z){ZOOM=Math.min(3,Math.max(.6,z));var c=$('#cal');c.style.setProperty('--z',ZOOM);$('#zPct').textContent=Math.round(ZOOM*100)+'%'}
+ setZoom(ZOOM);
+ $('#zMais').onclick=function(){setZoom(ZOOM+.25)};$('#zMenos').onclick=function(){setZoom(ZOOM-.25)};
+ $('#zNormal').onclick=function(){setZoom(1)};
+ var box=$('#zoomBox'),dist0=0,z0=ZOOM;
+ box.addEventListener('touchmove',function(ev){
+  if(ev.touches.length===2){ev.preventDefault();
+   var d=Math.hypot(ev.touches[0].clientX-ev.touches[1].clientX,ev.touches[0].clientY-ev.touches[1].clientY);
+   if(!dist0){dist0=d;z0=ZOOM}else setZoom(z0*d/dist0);}
+ },{passive:false});
+ box.addEventListener('touchend',function(){dist0=0});
+ s.querySelectorAll('td.day[data-d]').forEach(function(td){td.onclick=function(){
+  if(SESS.tipo==='admin'&&!minha)editarDia(parseD(td.dataset.d));}});
+}
+function quemNoDia(data,soId){
+ var lista=ativos().filter(function(f){return soId?f.id===soId:(FILTRO==='todos'||String(f.id)===String(FILTRO))});
+ return lista.map(function(f){var st=statusDia(f,data);
+  return '<div class="who"><span class="badge b-'+st+'">'+STATUS[st][0]+'</span> '+esc(f.nome.split(' ')[0])+'</div>'}).join('');
+}
+function celDia(data,soId,fora){
+ return '<td class="day'+(fora?' out':'')+(dstr(data)===dstr(hoje())?' hoje':'')+'" data-d="'+dstr(data)+'">'+
+ '<div class="dnum">'+data.getDate()+'</div>'+quemNoDia(data,soId)+'</td>';
+}
+function calHTML(soId){
+ if(VISAO==='dia'){
+  var lista=ativos().filter(function(f){return soId?f.id===soId:(FILTRO==='todos'||String(f.id)===String(FILTRO))});
+  return '<div class="daylist">'+(lista.map(function(f){var st=statusDia(f,CURSOR);
+   return '<div class="emp"><div><b>'+esc(f.nome)+'</b><div class="small">'+esc(f.funcao||'')+' · '+esc(f.turno||'')+'</div></div>'+badge(st)+'</div>'}).join('')||'<p>Nenhum funcionário.</p>')+'</div>';
+ }
+ var ini,fim;
+ if(VISAO==='semana'){ini=addDias(CURSOR,-CURSOR.getDay());fim=addDias(ini,6)}
+ else{var p=new Date(CURSOR.getFullYear(),CURSOR.getMonth(),1);ini=addDias(p,-p.getDay());
+  var u=new Date(CURSOR.getFullYear(),CURSOR.getMonth()+1,0);fim=addDias(u,6-u.getDay())}
+ var html='<table class="cal"><tr>'+['DOM','SEG','TER','QUA','QUI','SEX','SÁB'].map(function(d){return '<th>'+d+'</th>'}).join('')+'</tr>';
+ for(var d=new Date(ini);d<=fim;d=addDias(d,7)){
+  html+='<tr>';for(var i=0;i<7;i++){var dia=addDias(d,i);
+   html+=celDia(dia,soId,VISAO==='mes'&&dia.getMonth()!==CURSOR.getMonth())}
+  html+='</tr>';
+ }
+ return html+'</table>';
+}
+function editarDia(data){
+ var linhas=ativos().map(function(f){
+  var st=statusDia(f,data);
+  return '<label>'+esc(f.nome)+' <span class="small">('+esc(f.padrao)+')</span></label>'+
+  '<select data-emp="'+f.id+'">'+Object.keys(STATUS).map(function(k){
+   return '<option value="'+k+'"'+(k===st?' selected':'')+'>'+STATUS[k]+'</option>'}).join('')+
+  '<option value="padrao">↩ Voltar ao padrão da escala</option></select>';
+ }).join('');
+ abrirDlg('<h3>✏️ '+DIAS[data.getDay()]+', '+fmtD(data)+'</h3>'+(linhas||'<p>Nenhum funcionário ativo.</p>')+
+ '<div class="row"><button id="edOk">Salvar</button><button class="alt" onclick="fecharDlg()">Cancelar</button></div>');
+ $('#edOk').onclick=function(){
+  document.querySelectorAll('[data-emp]').forEach(function(sel){
+   var id=+sel.dataset.emp;DB.overrides[id]=DB.overrides[id]||{};
+   if(sel.value==='padrao')delete DB.overrides[id][dstr(data)];
+   else DB.overrides[id][dstr(data)]=sel.value;
+  });
+  saveDB();fecharDlg();render();
+ };
+}
+</script>
+<script>
+'use strict';
+/* ---------- funcionários ---------- */
+function telaFuncs(s){
+ s.innerHTML='<div class="card"><h2>👥 Funcionários ('+DB.funcionarios.length+')</h2>'+
+ '<button id="novoF" style="width:100%">➕ Cadastrar funcionário</button><div id="listaF">'+
+ DB.funcionarios.map(function(f){
+  return '<div class="emp"><div><b>'+esc(f.nome)+'</b> '+(f.ativo?'':'<span class="badge b-inativo">inativo</span>')+
+  '<div class="small">'+esc(f.funcao||'')+' · '+esc(f.padrao)+' · '+esc(f.turno||'')+'<br>📱 '+esc(f.cel)+'</div></div>'+
+  '<button class="alt" data-edit="'+f.id+'">Editar</button></div>'}).join('')+'</div></div>';
+ $('#novoF').onclick=function(){formFunc(null)};
+ s.querySelectorAll('[data-edit]').forEach(function(b){b.onclick=function(){formFunc(empById(+b.dataset.edit))}});
+}
+function formFunc(f){
+ var novo=!f;f=f||{nome:'',funcao:'',cel:'',turno:TURNOS[0],horas:8,padrao:'6x1',customTrab:4,customFolga:2,inicio:dstr(hoje()),ativo:true};
+ abrirDlg('<h3>'+(novo?'➕ Cadastrar':'✏️ Editar')+' funcionário</h3>'+
+ '<label>Nome completo</label><input id="ffNome" value="'+esc(f.nome)+'">'+
+ '<label>Função</label><input id="ffFuncao" value="'+esc(f.funcao)+'" placeholder="Ex.: Caixa, estoquista, atendente">'+
+ '<label>Celular / WhatsApp (login do funcionário)</label><input id="ffCel" inputmode="tel" value="'+esc(f.cel)+'">'+
+ '<label>Turno padrão</label><select id="ffTurno">'+TURNOS.map(function(t){return '<option'+(t===f.turno?' selected':'')+'>'+t+'</option>'}).join('')+'</select>'+
+ '<div class="row"><div><label>Horas por dia</label><input id="ffHoras" type="number" min="1" max="24" value="'+f.horas+'"></div>'+
+ '<div><label>Escala</label><select id="ffPadrao">'+[['5x2','5x2 — 5 dias trabalho, 2 folga'],['6x1','6x1 — 6 dias trabalho, 1 folga'],['12x36','12x36 — 12h trabalho, 36h folga'],['personalizado','Personalizado']].map(function(p){
+  return '<option value="'+p[0]+'"'+(p[0]===f.padrao?' selected':'')+'>'+p[1]+'</option>'}).join('')+'</select></div></div>'+
+ '<div class="row" id="ffCustom"><div><label>Dias de trabalho</label><input id="ffCT" type="number" min="1" max="30" value="'+f.customTrab+'"></div>'+
+ '<div><label>Dias de folga</label><input id="ffCF" type="number" min="1" max="30" value="'+f.customFolga+'"></div></div>'+
+ '<label>Início do ciclo (primeiro dia de trabalho)</label><input id="ffInicio" type="date" value="'+f.inicio+'">'+
+ '<label><input type="checkbox" id="ffAtivo" style="width:auto" '+(f.ativo?'checked':'')+'> Funcionário ativo</label>'+
+ '<div class="msg" id="ffMsg"></div>'+
+ '<div class="row"><button id="ffOk">Salvar</button><button class="alt" onclick="fecharDlg()">Cancelar</button></div>'+
+ (novo?'':'<p><button class="alt" id="ffReset">🔑 Resetar senha (volta a ser o celular)</button></p>')+
+ '<p class="small">No primeiro acesso, o funcionário entra com o celular cadastrado e cria a senha dele de 8+ caracteres.</p>');
+ function togCustom(){$('#ffCustom').style.display=$('#ffPadrao').value==='personalizado'?'flex':'none'}
+ $('#ffPadrao').onchange=togCustom;togCustom();
+ $('#ffOk').onclick=function(){
+  var nome=$('#ffNome').value.trim(),cel=soDig($('#ffCel').value);
+  if(!nome||cel.length<10)return msg('#ffMsg','Preencha nome e celular com DDD.');
+  var dup=DB.funcionarios.find(function(x){return soDig(x.cel)===cel&&x.id!==f.id});
+  if(dup||(DB.admin&&soDig(DB.admin.cel)===cel))return msg('#ffMsg','Este celular já está cadastrado para outra pessoa.');
+  f.nome=nome;f.funcao=$('#ffFuncao').value.trim();f.cel=cel;f.turno=$('#ffTurno').value;
+  f.horas=+$('#ffHoras').value||8;f.padrao=$('#ffPadrao').value;
+  f.customTrab=+$('#ffCT').value||4;f.customFolga=+$('#ffCF').value||2;
+  f.inicio=$('#ffInicio').value||dstr(hoje());f.ativo=$('#ffAtivo').checked;
+  if(novo){f.id=Date.now();f.hash='';f.salt='';f.inicial=true;DB.funcionarios.push(f)}
+  saveDB();fecharDlg();render();
+ };
+ var r=$('#ffReset');if(r)r.onclick=function(){f.hash='';f.salt='';f.inicial=true;saveDB();fecharDlg();alert('Senha resetada. O funcionário entra com o celular cadastrado e cria uma nova senha.')};
+}
+/* ---------- relatório / PDF / WhatsApp ---------- */
+function resumoMes(ano,mes){
+ return ativos().map(function(f){
+  var c={trabalho:0,folga:0,ferias:0,falta:0,troca:0};
+  var dias=new Date(ano,mes+1,0).getDate();
+  for(var d=1;d<=dias;d++)c[statusDia(f,new Date(ano,mes,d))]++;
+  return{f:f,c:c,horas:(c.trabalho+c.troca)*horasDia(f)};
+ });
+}
+function telaRel(s){
+ var ano=CURSOR.getFullYear(),mes=CURSOR.getMonth(),res=resumoMes(ano,mes);
+ s.innerHTML='<div class="card"><h2>📊 Relatório — '+MESES[mes]+' de '+ano+'</h2>'+
+ '<div class="row"><button class="alt" id="rAnt">‹ Mês anterior</button><button class="alt" id="rProx">Próximo mês ›</button></div>'+
+ '<div style="overflow-x:auto"><table class="rep"><tr><th>Funcionário</th><th>Escala</th><th>Trabalho</th><th>Folga</th><th>Férias</th><th>Falta</th><th>Horas</th></tr>'+
+ res.map(function(r){return '<tr><td><b>'+esc(r.f.nome)+'</b><div class="small">'+esc(r.f.funcao||'')+'</div></td><td>'+esc(r.f.padrao)+'</td><td>'+r.c.trabalho+r.c.troca+'</td><td>'+r.c.folga+'</td><td>'+r.c.ferias+'</td><td>'+r.c.falta+'</td><td><b>'+r.horas+'h</b></td></tr>'}).join('')+
+ '</table></div><div class="row" style="margin-top:14px">'+
+ '<button id="rPdf">🖨️ Imprimir / PDF (1 página A4)</button>'+
+ '<button class="alt" id="rWhats">📲 Compartilhar no WhatsApp</button></div></div>';
+ $('#rAnt').onclick=function(){CURSOR=new Date(ano,mes-1,1);render()};
+ $('#rProx').onclick=function(){CURSOR=new Date(ano,mes+1,1);render()};
+ $('#rPdf').onclick=function(){imprimirRelatorio(ano,mes,res)};
+ $('#rWhats').onclick=function(){
+  var txt='📊 Escala de '+MESES[mes]+'/'+ano+' — '+DB.empresa+'\n'+res.map(function(r){
+   return '• '+r.f.nome+' ('+r.f.padrao+'): '+(r.c.trabalho+r.c.troca)+' dias trabalho, '+r.c.folga+' folgas, '+r.horas+'h'}).join('\n');
+  window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank');
+ };
+}
+function imprimirRelatorio(ano,mes,res){
+ $('#printArea').innerHTML='<h1>Escala de Trabalho e Folga — '+esc(DB.empresa)+'</h1>'+
+ '<p>'+MESES[mes]+' de '+ano+' · gerado em '+fmtD(hoje())+'</p>'+
+ '<table><tr><th>Funcionário</th><th>Função</th><th>Turno</th><th>Escala</th><th>Trabalho</th><th>Folga</th><th>Férias</th><th>Falta</th><th>Troca</th><th>Horas no mês</th></tr>'+
+ res.map(function(r){return '<tr><td>'+esc(r.f.nome)+'</td><td>'+esc(r.f.funcao||'')+'</td><td>'+esc(r.f.turno||'')+'</td><td>'+esc(r.f.padrao)+'</td><td>'+r.c.trabalho+'</td><td>'+r.c.folga+'</td><td>'+r.c.ferias+'</td><td>'+r.c.falta+'</td><td>'+r.c.troca+'</td><td>'+r.horas+'h</td></tr>'}).join('')+
+ '</table><p>AV Soluções Digitais · Escala de Trabalho e Folga</p>';
+ window.print();
+}
+/* ---------- assinatura ---------- */
+function telaAssinatura(s){
+ var t=trialEstado();
+ s.innerHTML='<div class="card"><h2>💰 Assinatura</h2>'+
+ '<p>'+(t.licenca?('✅ Licença ativa: <b>'+t.licenca+' dia(s)</b> restante(s) neste aparelho.')
+  :('Teste grátis da demonstração: <b>'+t.trial+' de 7 dia(s)</b> neste aparelho. O administrador e os funcionários cadastrados não são bloqueados.'))+'</p>'+
+ '<table class="rep"><tr><th>Plano</th><th>Preço</th><th></th></tr>'+
+ PLANOS.map(function(p){return '<tr><td>'+p.rotulo+'</td><td><b>'+p.preco+'</b></td><td><a class="btn" target="_blank" rel="noopener" href="https://wa.me/'+WHATS_ADMIN+'?text='+
+  encodeURIComponent('Olá, Vilson! Quero assinar o Escala de Trabalho e Folga no plano de '+p.rotulo+' por '+p.preco+'. Pode me passar a chave Pix? Após o pagamento, preciso do código de ativação.')+'">Assinar no WhatsApp</a></td></tr>'}).join('')+
+ '</table><label style="margin-top:14px;display:block">Código de ativação recebido após o Pix</label>'+
+ '<input id="licCod" placeholder="Digite o código"><div class="msg" id="licMsg"></div>'+
+ '<button id="licBtn" style="width:100%">Ativar licença</button></div>';
+ $('#licBtn').onclick=async function(){
+  var r=await ativarLicenca($('#licCod').value);msg('#licMsg',r.msg,r.ok);if(r.ok)setTimeout(render,1200);
+ };
+}
+/* ---------- PWA ---------- */
+var installEv=null;
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();installEv=e;$('#installBtn').classList.remove('hidden')});
+$('#installBtn').onclick=async function(){
+ if(installEv){installEv.prompt();await installEv.userChoice;installEv=null;this.classList.add('hidden')}
+ else alert('Para instalar: no Android, toque em ⋮ no Chrome → Instalar aplicativo. No iPhone, Compartilhar → Adicionar à Tela de Início.');
+};
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(){})}
+refreshLogin();
+</script>
+</body></html>
