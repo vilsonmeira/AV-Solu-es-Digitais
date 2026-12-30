@@ -1,0 +1,39 @@
+(function(){
+'use strict';
+let clienteSelecionado=null,tokenAtivo=null,ultimaAtualizacao='',timer=null,criacaoPendente=null;
+const el=id=>document.getElementById(id);
+function status(msg,erro=false){const n=el('cliente-status');if(n){n.textContent=msg;n.style.color=erro?'#b3261e':'#375b35';}}
+function cpfValido(v){const c=String(v).replace(/\D/g,'');if(c.length!==11||/^(\d)\1{10}$/.test(c))return false;const d=(b,f)=>{let s=0;for(const x of b)s+=+x*f--;const r=s*10%11;return r===10?0:r;};return d(c.slice(0,9),10)===+c[9]&&d(c.slice(0,10),11)===+c[10];}
+function tokenNovo(){const b=new Uint8Array(32);crypto.getRandomValues(b);return [...b].map(x=>x.toString(16).padStart(2,'0')).join('');}
+async function authReady(){if(window.pdvAuth?.supabase)return window.pdvAuth;return await new Promise((resolve,reject)=>{const t=setTimeout(()=>reject(new Error('Aguarde o login do PDV e tente novamente.')),12000);window.addEventListener('pdv-auth-ready',e=>{clearTimeout(t);resolve(e.detail)},{once:true});});}
+async function api(action,data={}){const a=await authReady();const rpc={customer_search:['hortifruti_customer_search',{p_cpf:data.cpf}],customer_save:['hortifruti_customer_save',{p_cpf:data.cpf,p_nome:data.nome,p_telefone:data.telefone||''}],receipt_create:['hortifruti_receipt_create',{p_token:data.token,p_customer_id:data.cliente_id,p_payload:data.payload}],receipt_update:['hortifruti_receipt_update',{p_token:data.token,p_payload:data.payload,p_status:data.status}]}[action];if(!rpc)throw new Error('Operação inválida.');const {data:j,error}=await a.supabase.rpc(rpc[0],rpc[1]);if(error)throw new Error(error.message||'Falha na operação.');return j;}
+function dadosVenda(){const carrinhoAtual=window.obterCarrinhoPDV?window.obterCarrinhoPDV():[];const resumo=window.resumoCarrinhoPDV?window.resumoCarrinhoPDV():null;const itens=(carrinhoAtual||[]).map((i,index)=>({produto_id:i.produtoId??null,emoji:i.emoji||'',nome:i.nome,quantidade:i.quantidade,unidade:i.unidade,preco:i.preco,desconto:Number(resumo?.descontosPorItem?.[index])||0,total:Number(i.preco)*Number(i.quantidade)-(Number(resumo?.descontosPorItem?.[index])||0)}));const sub=resumo?.subtotal??itens.reduce((s,i)=>s+i.preco*i.quantidade,0);const desconto=resumo?.desconto??(sub-itens.reduce((s,i)=>s+i.total,0));const total=resumo?.total??(sub-desconto);const sugestoes=window.obterSugestoesPDV?.()||[];const forma=document.querySelector('.btn-pag[aria-pressed="true"]')?.dataset.pag||'';const recebido=parseFloat(el('valor-recebido')?.value)||0;const pagamento={forma,recebido,troco:Math.max(0,recebido-total)};return {itens,subtotal:sub,desconto,total,pagamento,sugestoes};}
+async function enviarSnapshot(statusVenda='em_andamento'){if(!tokenAtivo)return;const d=dadosVenda();const fingerprint=JSON.stringify([d,statusVenda]);if(fingerprint===ultimaAtualizacao&&statusVenda==='em_andamento')return;await api('receipt_update',{token:tokenAtivo,payload:d,status:statusVenda});ultimaAtualizacao=fingerprint;}
+async function buscar(){try{const cpf=el('cliente-cpf').value.replace(/\D/g,'');if(!cpfValido(cpf))throw new Error('Digite um CPF válido.');status('Consultando cadastro...');const r=await api('customer_search',{cpf});if(r.cliente){clienteSelecionado=r.cliente;el('cliente-nome').value=r.cliente.nome;el('cliente-telefone').value=r.cliente.telefone||'';el('cliente-selecionado').style.display='block';el('cliente-selecionado').textContent='Cliente selecionado: '+r.cliente.nome;status('Cliente localizado.');window.atualizarComprovanteAoVivo?.();}else{clienteSelecionado=null;el('cliente-selecionado').style.display='none';status('CPF não cadastrado. Preencha o nome e clique em Cadastrar cliente.',true);}}catch(e){status(e.message,true);}}
+async function salvar(){try{const cpf=el('cliente-cpf').value.replace(/\D/g,'');const nome=el('cliente-nome').value.trim();if(!cpfValido(cpf)||nome.length<2)throw new Error('Informe um CPF válido e o nome do cliente.');status('Salvando cliente...');const r=await api('customer_save',{cpf,nome,telefone:el('cliente-telefone').value});clienteSelecionado=r.cliente;el('cliente-selecionado').style.display='block';el('cliente-selecionado').textContent='Cliente selecionado: '+r.cliente.nome;status('Cadastro salvo e cliente selecionado.');window.atualizarComprovanteAoVivo?.();}catch(e){status(e.message,true);}}
+async function abrirRecibo(){if(!clienteSelecionado||!(window.obterCarrinhoPDV?.()||[]).length||tokenAtivo)return;try{tokenAtivo=tokenNovo();const d=dadosVenda();await api('receipt_create',{token:tokenAtivo,cliente_id:clienteSelecionado.id,venda_id:String(Date.now()),payload:d});ultimaAtualizacao=JSON.stringify([d,'em_andamento']);const url=new URL('recibo-cliente.html',location.href);url.searchParams.set('t',tokenAtivo);el('qr-recibo-online').innerHTML='';if(window.QRCode)new QRCode(el('qr-recibo-online'),{text:url.href,width:220,height:220});el('url-recibo-online').textContent=url.href;el('modal-recibo-online').style.display='flex';if(el('btn-mostrar-recibo'))el('btn-mostrar-recibo').style.display='inline-block';}
+catch(e){tokenAtivo=null;status('Não foi possível abrir o comprovante: '+e.message,true);}}
+window.prepararComprovanteAntesFinalizar=async()=>{if(clienteSelecionado&&!tokenAtivo)criacaoPendente=abrirRecibo();if(criacaoPendente)await criacaoPendente;if(clienteSelecionado&&!tokenAtivo)throw new Error('Não foi possível abrir o comprovante online.');};
+window.obterUrlReciboAoVivo=()=>{if(!tokenAtivo)return '';const url=new URL('recibo-cliente.html',location.href);url.searchParams.set('t',tokenAtivo);return url.href;};
+window.temClientePDV=()=>!!clienteSelecionado;
+window.obterClientePDVId=()=>clienteSelecionado?.id||null;
+window.atualizarComprovanteAoVivo=()=>{if(!clienteSelecionado)return;if(!tokenAtivo){if((window.obterCarrinhoPDV?.()||[]).length)criacaoPendente=abrirRecibo().finally(()=>{criacaoPendente=null;});return;}clearTimeout(timer);timer=setTimeout(()=>enviarSnapshot().catch(e=>console.warn('Recibo online:',e)),250);};
+window.finalizarComprovanteAoVivo=async()=>{if(tokenAtivo){await enviarSnapshot('concluida');tokenAtivo=null;if(el('btn-mostrar-recibo'))el('btn-mostrar-recibo').style.display='none';}
+ // Limpa o cliente para o próximo cupom não cair na conta anterior.
+ clienteSelecionado=null;['cliente-cpf','cliente-nome','cliente-telefone'].forEach(id=>{if(el(id))el(id).value='';});
+ if(el('cliente-selecionado'))el('cliente-selecionado').style.display='none';
+ status('Venda concluída. Informe o CPF do próximo cliente para ele acompanhar o cupom ao vivo.');};
+window.cancelarComprovanteAoVivo=async()=>{if(tokenAtivo){try{await enviarSnapshot('cancelada');}catch(e){console.warn(e);}tokenAtivo=null;if(el('btn-mostrar-recibo'))el('btn-mostrar-recibo').style.display='none';}};
+document.addEventListener('DOMContentLoaded',()=>{
+ el('btn-cliente-buscar')?.addEventListener('click',buscar);el('btn-cliente-salvar')?.addEventListener('click',salvar);
+ el('cliente-cpf')?.addEventListener('input',()=>{if(tokenAtivo)window.cancelarComprovanteAoVivo?.();clienteSelecionado=null;el('cliente-selecionado').style.display='none';status('CPF alterado. Faça uma nova consulta antes de continuar.');});
+ el('btn-fechar-recibo')?.addEventListener('click',()=>el('modal-recibo-online').style.display='none');
+ el('btn-mostrar-recibo')?.addEventListener('click',()=>{if(tokenAtivo)el('modal-recibo-online').style.display='flex';});
+ // Pagamento e valor recebido também vão para o cupom do cliente.
+ document.querySelectorAll('.btn-pag').forEach(b=>b.addEventListener('click',()=>window.atualizarComprovanteAoVivo?.()));
+ el('valor-recebido')?.addEventListener('input',()=>window.atualizarComprovanteAoVivo?.());
+});
+document.addEventListener('pdv-auth-ready',()=>{});
+
+document.getElementById('btn-cancelar')?.addEventListener('click',()=>{window.cancelarComprovanteAoVivo?.();});
+})();

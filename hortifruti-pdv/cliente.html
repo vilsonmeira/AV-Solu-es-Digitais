@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#2e7d32"><title>Área do Cliente | HortiFruti</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f7f1;font-family:Arial,sans-serif;color:#243124}
+header{background:#256029;color:#fff;padding:16px}header h1{margin:0;font-size:22px}header p{margin:4px 0 0;opacity:.92}
+main{max-width:760px;margin:auto;padding:14px 14px 110px}.card{background:#fff;border-radius:14px;padding:16px;margin:12px 0;box-shadow:0 3px 14px #173b1814}
+label{display:block;font-weight:700;margin:12px 0 5px}input,select,textarea{width:100%;padding:12px;border:1px solid #cbd8c7;border-radius:9px;font-size:16px}
+button{border:0;border-radius:9px;padding:12px 14px;background:#2e7d32;color:#fff;font-weight:700;cursor:pointer}
+button.sec{background:#e8f5e9;color:#256029}button:disabled{opacity:.55}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tabs{display:flex;gap:6px;overflow:auto;padding:4px 0}.tabs button{background:#e8f5e9;color:#256029;white-space:nowrap}.tabs button.on{background:#256029;color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.prod{border:1px solid #e0eadc;border-radius:12px;padding:12px}
+.prod h3{margin:4px 0;font-size:15px}.preco{color:#256029;font-weight:800}.muted{color:#637063;font-size:13px;line-height:1.45}
+.aviso{background:#fff8e1;border:1px solid #ffe082;border-radius:10px;padding:12px;line-height:1.5}
+.erro{background:#ffebee;color:#9b1c1c;border-radius:9px;padding:11px}.ok{background:#e8f5e9;color:#256029;border-radius:9px;padding:11px}
+.item{display:flex;justify-content:space-between;gap:10px;border-top:1px solid #eee;padding:10px 0;align-items:center}
+.qty{display:flex;gap:5px;align-items:center}.qty button{padding:6px 10px}.qty input{width:62px;padding:7px;text-align:center}
+#barra-carrinho{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #dcebd7;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;z-index:5}
+.check{display:flex;gap:8px;align-items:flex-start;font-weight:400}.check input{width:auto;margin-top:3px}
+.nutri{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}.nutri label{margin:0;border:1px solid #e0eadc;border-radius:9px;padding:9px}
+[hidden]{display:none!important}.tag{display:inline-block;background:#e8f5e9;color:#256029;border-radius:20px;padding:3px 9px;font-size:12px;font-weight:700}
+</style></head><body>
+<header><h1>🍉 Área do Cliente — HortiFruti</h1><p>Seu CPF, seu histórico, sua lista e seus pedidos. Só você vê.</p></header>
+<main>
+<section id="auth" class="card">
+ <h2>Entrar</h2>
+ <div class="row"><button id="tab-login">Já tenho conta</button><button id="tab-cadastro" class="sec">Criar conta</button></div>
+ <form id="form-login">
+  <label>CPF</label><input id="login-cpf" inputmode="numeric" maxlength="14" placeholder="000.000.000-00" required>
+  <label>Senha</label><input id="login-senha" type="password" autocomplete="current-password" required>
+  <p><button style="width:100%">Entrar</button></p>
+  <p class="muted">Esqueceu a senha? Peça ajuda à loja pelo WhatsApp — nunca envie sua senha.</p>
+ </form>
+ <form id="form-cadastro" hidden>
+  <label>Nome</label><input id="cad-nome" autocomplete="name" required>
+  <label>CPF</label><input id="cad-cpf" inputmode="numeric" maxlength="14" placeholder="000.000.000-00" required>
+  <label>Celular com DDD</label><input id="cad-telefone" inputmode="tel" autocomplete="tel" required>
+  <label>E-mail (opcional)</label><input id="cad-email" type="email" autocomplete="email">
+  <label>Criar senha (mínimo 8)</label><input id="cad-senha" type="password" autocomplete="new-password" minlength="8" required>
+  <label class="check"><input id="cad-consent" type="checkbox" required><span>Autorizo o uso do CPF (guardado de forma codificada e mostrado mascarado), nome, celular e e-mail para minha conta, histórico de compras e pedidos. Posso pedir correção ou exclusão à loja.</span></label>
+  <p><button style="width:100%">Criar minha conta</button></p>
+  <p class="muted">Não use o CPF como senha.</p>
+ </form>
+ <div id="auth-msg" role="status"></div>
+</section>
+
+
+<section id="app" hidden>
+ <div class="card row" style="justify-content:space-between">
+  <div><strong id="ola"></strong><div class="muted" id="cpf-mask"></div></div>
+  <button id="sair" class="sec">Sair</button>
+ </div>
+ <div id="repor"></div>
+ <nav class="tabs">
+  <button data-aba="comprar" class="on">🛒 Comprar</button>
+  <button data-aba="nutritiva">🥗 Minha lista nutritiva</button>
+  <button data-aba="historico">🧾 Histórico</button>
+  <button data-aba="pedidos">📦 Meus pedidos</button>
+ </nav>
+
+ <section data-painel="comprar" class="card">
+  <h2>Produtos e preços de agora</h2>
+  <p class="muted">Preços consultados na loja em tempo real (atualiza sozinho). Produto sem preço não pode ser pedido.</p>
+  <div class="row">
+   <input id="busca" placeholder="Buscar fruta, legume..." style="flex:2">
+   <select id="categoria" style="flex:1"><option value="">Todas</option><option>frutas</option><option>legumes</option><option>verduras</option><option>temperos</option><option>outros</option></select>
+   <select id="ordenar" style="flex:1"><option value="nome">Nome</option><option value="menor">Menor preço</option><option value="maior">Maior preço</option></select>
+  </div>
+  <div id="frequentes"></div>
+  <div id="catalogo" class="grid" style="margin-top:12px"></div>
+ </section>
+
+ <section data-painel="nutritiva" class="card" hidden>
+  <h2>🥗 Minha lista nutritiva</h2>
+  <div class="aviso"><strong>Informação geral, não é diagnóstico nem tratamento.</strong>
+  Esta lista só mostra alimentos que contêm os nutrientes que <em>você</em> escolher acompanhar.
+  Ela não interpreta seu exame, não diz o que falta no seu corpo e não substitui médico ou nutricionista.
+  Se o exame apontou alguma alteração, leve-o a um profissional de saúde. Considere alergias e orientações que você já recebeu.</div>
+  <h3>1) Escolha os nutrientes</h3>
+  <div id="nutrientes" class="nutri"></div>
+  <h3>2) Ou envie o PDF do exame (opcional)</h3>
+  <p class="muted">🔒 O PDF é lido <strong>somente neste celular</strong>, para destacar nomes de nutrientes mencionados no arquivo.
+  Ele <strong>não é enviado à loja, não é guardado</strong> e nenhum valor do exame é salvo. Você confirma o que quer acompanhar.</p>
+  <input id="pdf-exame" type="file" accept="application/pdf">
+  <div id="pdf-msg" class="muted" role="status"></div>
+  <p><button id="gerar-lista">Gerar minha lista com preços</button>
+     <button id="salvar-lista" class="sec">Salvar lista na minha conta</button></p>
+  <div id="lista-nutritiva"></div>
+ </section>
+
+ <section data-painel="historico" class="card" hidden>
+  <h2>🧾 Meu histórico de compras</h2>
+  <p class="muted">Compras em que seu CPF foi informado no caixa e pedidos concluídos aparecem aqui.</p>
+  <div id="historico"></div>
+ </section>
+
+ <section data-painel="pedidos" class="card" hidden>
+  <h2>📦 Meus pedidos</h2><div id="pedidos"></div>
+ </section>
+
+ <section class="card" id="carrinho-card">
+  <h2>🛒 Meu carrinho</h2><div id="carrinho"></div>
+  <label>Observação para a loja (opcional)</label>
+  <textarea id="obs" maxlength="300" placeholder="Ex.: retirar às 18h"></textarea>
+  <p class="muted">Ao enviar, o operador de caixa recebe o aviso de novo pedido com os itens e seu contato — sem CPF completo e sem nada do exame.</p>
+  <button id="enviar-pedido" style="width:100%">Enviar pedido para a loja</button>
+  <div id="pedido-msg" role="status"></div>
+ </section>
+</section>
+</main>
+<div id="barra-carrinho" hidden><strong id="barra-total">R$ 0,00</strong><button id="ir-carrinho">Ver carrinho</button></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+'use strict';
+const SB_URL='https://zeejleodbzmtvtowwhaq.supabase.co';
+const SB_KEY='sb_publishable_vMyY7rBOPp2blqEnrkRZJQ_NDuQ1btd';
+const sb=window.supabase.createClient(SB_URL,SB_KEY);
+const $=id=>document.getElementById(id);
+const br=n=>(Number(n)||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const dig=v=>String(v||'').replace(/\D/g,'');
+const norm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+let catalogo=[],carrinho=new Map(),me=null,listaAtual=[];
+const NUTRIENTES={
+ 'Vitamina A':['cenoura','manga','mamao','abobora','batata-doce','couve','espinafre'],
+ 'Vitamina C':['laranja','limao','acerola','goiaba','morango','kiwi','abacaxi','manga','pimentao'],
+ 'Vitamina D':['cogumelo'],
+ 'Vitamina E':['abacate','amendoim','castanha','semente'],
+ 'Vitamina K':['couve','espinafre','brocolis','alface','repolho'],
+ 'Complexo B':['banana','abacate','feijao','lentilha','ervilha','milho','batata'],
+ 'Ferro':['feijao','lentilha','espinafre','couve','beterraba','uva-passa','ameixa'],
+ 'Cálcio':['couve','brocolis','figo','laranja','amendoa','gergelim'],
+ 'Potássio':['banana','laranja','melao','abacate','batata','tomate','feijao'],
+ 'Magnésio':['banana','abacate','castanha','amendoim','espinafre','feijao'],
+ 'Zinco':['castanha','amendoim','feijao','lentilha','semente'],
+ 'Fibras':['maca','pera','banana','laranja','cenoura','brocolis','feijao','aveia','mamao'],
+ 'Antioxidantes':['morango','uva','mirtilo','amora','tomate','cenoura','beterraba','manga']};
+const DETECTAR={'Vitamina A':/vitamina\s*a\b|retinol/,'Vitamina C':/vitamina\s*c\b|acido ascorbico/,
+ 'Vitamina D':/vitamina\s*d\b|25.?oh|colecalciferol/,'Vitamina E':/vitamina\s*e\b|tocoferol/,
+ 'Vitamina K':/vitamina\s*k\b/,'Complexo B':/vitamina\s*b|b12|b9|folato|acido folico/,
+ 'Ferro':/\bferro\b|ferritina|hemoglobina/,'Cálcio':/\bcalcio\b/,'Potássio':/potassio/,
+ 'Magnésio':/magnesio/,'Zinco':/\bzinco\b/,'Fibras':/fibra|colesterol|glicose|glicemia|triglicer/,
+ 'Antioxidantes':/antioxidante/};
+function msg(el,t,erro){el.innerHTML=t?`<div class="${erro?'erro':'ok'}">${t}</div>`:''}
+function cpfValido(v){const c=dig(v);if(c.length!==11||/^(\d)\1{10}$/.test(c))return false;
+ const d=(b,f)=>{let s=0;for(const x of b)s+=+x*f--;const r=s*10%11;return r===10?0:r};
+ return d(c.slice(0,9),10)===+c[9]&&d(c.slice(0,10),11)===+c[10]}
+for(const id of ['cad-cpf','login-cpf'])$(id).addEventListener('input',e=>{const d=dig(e.target.value).slice(0,11);
+ e.target.value=d.replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d{1,2})$/,'$1-$2')});
+$('tab-login').onclick=()=>{$('form-login').hidden=false;$('form-cadastro').hidden=true};
+$('tab-cadastro').onclick=()=>{$('form-login').hidden=true;$('form-cadastro').hidden=false};
+let tokenCliente=localStorage.getItem('horti-cliente-token')||'';
+async function rpc(nome,args){const{data,error}=await sb.rpc(nome,args||{});if(error)throw new Error(error.message);return data}
+$('form-cadastro').onsubmit=async e=>{e.preventDefault();
+ if(!cpfValido($('cad-cpf').value))return msg($('auth-msg'),'Digite um CPF válido.',1);
+ if(!$('cad-consent').checked)return msg($('auth-msg'),'Autorize o uso dos dados para continuar.',1);
+ try{const r=await rpc('hortifruti_customer_register',{p_cpf:dig($('cad-cpf').value),
+   p_nome:$('cad-nome').value,p_telefone:dig($('cad-telefone').value),
+   p_email:$('cad-email').value.trim(),p_senha:$('cad-senha').value});
+  tokenCliente=r.token;localStorage.setItem('horti-cliente-token',tokenCliente);await carregar();
+ }catch(err){msg($('auth-msg'),err.message,1)}};
+$('form-login').onsubmit=async e=>{e.preventDefault();
+ if(!cpfValido($('login-cpf').value))return msg($('auth-msg'),'Digite um CPF válido.',1);
+ try{const r=await rpc('hortifruti_customer_login',{p_cpf:dig($('login-cpf').value),p_senha:$('login-senha').value});
+  tokenCliente=r.token;localStorage.setItem('horti-cliente-token',tokenCliente);await carregar();
+ }catch(err){msg($('auth-msg'),err.message,1)}};
+$('sair').onclick=async()=>{try{await rpc('hortifruti_customer_logout',{p_token:tokenCliente})}catch(e){}
+ localStorage.removeItem('horti-cliente-token');location.reload()};
+document.querySelectorAll('[data-aba]').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('[data-aba]').forEach(x=>x.classList.toggle('on',x===b));
+ document.querySelectorAll('[data-painel]').forEach(p=>p.hidden=p.dataset.painel!==b.dataset.aba)});
+$('ir-carrinho').onclick=()=>$('carrinho-card').scrollIntoView({behavior:'smooth'});
+
+function produto(id){return catalogo.find(p=>String(p.id)===String(id))}
+function addCarrinho(id,qtd=1){const p=produto(id);if(!p)return;
+ if(!(Number(p.preco)>0)){alert(p.nome+' ainda está sem preço na loja.');return}
+ carrinho.set(String(id),Math.max(0,(carrinho.get(String(id))||0)+qtd));
+ if(!carrinho.get(String(id)))carrinho.delete(String(id));renderCarrinho()}
+function renderCatalogo(){
+ const busca=norm($('busca').value),cat=$('categoria').value,ord=$('ordenar').value;
+ let lista=catalogo.filter(p=>(!cat||p.categoria===cat)&&norm(p.nome).includes(busca));
+ if(ord==='menor')lista.sort((a,b)=>(a.preco||9e9)-(b.preco||9e9));
+ if(ord==='maior')lista.sort((a,b)=>b.preco-a.preco);
+ $('catalogo').innerHTML=lista.slice(0,120).map(p=>`<div class="prod"><div style="font-size:26px">${p.emoji||'🥬'}</div>
+  <h3>${p.nome}</h3><div class="preco">${Number(p.preco)>0?br(p.preco)+' / '+p.unidade:'Sem preço na loja'}</div>
+  <div class="muted">${p.disponivel?'Em estoque':'Consulte disponibilidade'}</div>
+  <p><button data-add="${p.id}" ${Number(p.preco)>0?'':'disabled'}>Adicionar</button></p></div>`).join('')
+  ||'<p class="muted">Nenhum produto encontrado.</p>';
+ document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>addCarrinho(b.dataset.add))}
+for(const id of ['busca','categoria','ordenar'])$(id).addEventListener('input',renderCatalogo);
+function renderCarrinho(){
+ const itens=[...carrinho.entries()].map(([id,q])=>({p:produto(id),q})).filter(x=>x.p);
+ const total=itens.reduce((s,x)=>s+x.p.preco*x.q,0);
+ $('carrinho').innerHTML=itens.length?itens.map(({p,q})=>`<div class="item"><div><strong>${p.emoji||''} ${p.nome}</strong>
+  <div class="muted">${br(p.preco)} / ${p.unidade}</div></div>
+  <div class="qty"><button data-menos="${p.id}">−</button><input data-qtd="${p.id}" type="number" min="0" step="0.1" value="${q}">
+  <button data-mais="${p.id}">+</button></div><strong>${br(p.preco*q)}</strong></div>`).join('')
+  +`<p style="text-align:right">Total estimado: <strong>${br(total)}</strong></p>`
+  :'<p class="muted">Carrinho vazio. Adicione produtos na aba Comprar ou na sua lista nutritiva.</p>';
+ $('barra-carrinho').hidden=!itens.length;$('barra-total').textContent=br(total);
+ document.querySelectorAll('[data-mais]').forEach(b=>b.onclick=()=>addCarrinho(b.dataset.mais,1));
+ document.querySelectorAll('[data-menos]').forEach(b=>b.onclick=()=>addCarrinho(b.dataset.menos,-1));
+ document.querySelectorAll('[data-qtd]').forEach(i=>i.onchange=()=>{const q=Number(i.value);
+  if(q>0)carrinho.set(i.dataset.qtd,q);else carrinho.delete(i.dataset.qtd);renderCarrinho()})}
+$('enviar-pedido').onclick=async()=>{
+ if(!carrinho.size)return msg($('pedido-msg'),'Seu carrinho está vazio.',1);
+ $('enviar-pedido').disabled=true;
+ try{const r=await rpc('hortifruti_customer_order_create',{p_token:tokenCliente,
+   p_items:[...carrinho.entries()].map(([id,q])=>({produto_id:Number(id),quantidade:q})),
+   p_observacao:$('obs').value});
+  carrinho.clear();renderCarrinho();
+  msg($('pedido-msg'),`✅ Pedido nº ${r.numero} enviado! Total estimado ${br(r.total)}. A loja já foi avisada; acompanhe em Meus pedidos.`);
+  await carregar(false);
+ }catch(e){msg($('pedido-msg'),e.message,1)}
+ $('enviar-pedido').disabled=false};
+
+function renderNutrientes(sel=[]){
+ $('nutrientes').innerHTML=Object.keys(NUTRIENTES).map(n=>
+ `<label class="check"><input type="checkbox" value="${n}" ${sel.includes(n)?'checked':''}><span>${n}</span></label>`).join('')}
+function nutrientesSel(){return [...document.querySelectorAll('#nutrientes input:checked')].map(i=>i.value)}
+function gerarLista(){
+ const sel=nutrientesSel();
+ if(!sel.length){$('lista-nutritiva').innerHTML='<p class="erro">Escolha pelo menos um nutriente.</p>';return}
+ const achados=new Map();
+ for(const n of sel)for(const termo of NUTRIENTES[n])
+  for(const p of catalogo)if(norm(p.nome).includes(termo)){
+   if(!achados.has(p.id))achados.set(p.id,{p,nutrientes:new Set()});
+   achados.get(p.id).nutrientes.add(n)}
+ listaAtual=[...achados.values()].sort((a,b)=>(b.p.preco>0)-(a.p.preco>0)||a.p.nome.localeCompare(b.p.nome)).slice(0,30)
+  .map(x=>({produto_id:x.p.id,nome:x.p.nome,nutrientes:[...x.nutrientes],quantidade:1}));
+ renderLista()}
+function renderLista(){
+ $('lista-nutritiva').innerHTML=listaAtual.length?
+ `<p class="muted">Alimentos do catálogo que contêm os nutrientes escolhidos, com o preço de agora. Edite quantidades ou remova o que não quiser.</p>`
+ +listaAtual.map((x,i)=>{const p=produto(x.produto_id);if(!p)return'';
+  return`<div class="item"><div><strong>${p.emoji||''} ${p.nome}</strong>
+  <div class="muted">Contém: ${x.nutrientes.join(', ')}</div>
+  <div class="preco">${Number(p.preco)>0?br(p.preco)+' / '+p.unidade:'Sem preço na loja'}</div></div>
+  <div class="qty"><input type="number" min="0" step="0.1" value="${x.quantidade}" data-lista-qtd="${i}">
+  <button class="sec" data-lista-del="${i}">Remover</button>
+  <button data-lista-add="${i}" ${Number(p.preco)>0?'':'disabled'}>Carrinho</button></div></div>`}).join('')
+ +`<p><button id="lista-tudo">Adicionar a lista toda ao carrinho</button></p>`
+ :'<p class="muted">Nenhuma lista gerada ainda.</p>';
+ document.querySelectorAll('[data-lista-qtd]').forEach(i=>i.onchange=()=>listaAtual[+i.dataset.listaQtd].quantidade=Number(i.value)||0);
+ document.querySelectorAll('[data-lista-del]').forEach(b=>b.onclick=()=>{listaAtual.splice(+b.dataset.listaDel,1);renderLista()});
+ document.querySelectorAll('[data-lista-add]').forEach(b=>b.onclick=()=>{const x=listaAtual[+b.dataset.listaAdd];addCarrinho(x.produto_id,x.quantidade||1)});
+ const tudo=$('lista-tudo');if(tudo)tudo.onclick=()=>{listaAtual.forEach(x=>{if(x.quantidade>0)addCarrinho(x.produto_id,x.quantidade)});
+  $('carrinho-card').scrollIntoView({behavior:'smooth'})}}
+$('gerar-lista').onclick=gerarLista;
+$('salvar-lista').onclick=async()=>{try{
+ await rpc('hortifruti_customer_list_save',{p_token:tokenCliente,p_nutrientes:nutrientesSel(),p_items:listaAtual});
+ alert('Lista salva na sua conta (sem nenhum dado do exame).');
+}catch(e){alert(e.message)}};
+$('pdf-exame').addEventListener('change',async e=>{
+ const f=e.target.files[0];if(!f)return;
+ $('pdf-msg').textContent='Lendo o PDF neste aparelho...';
+ try{
+  const pdfjs=await import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.2.67/build/pdf.min.mjs');
+  pdfjs.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.2.67/build/pdf.worker.min.mjs';
+  const doc=await pdfjs.getDocument({data:await f.arrayBuffer()}).promise;
+  let texto='';
+  for(let i=1;i<=Math.min(doc.numPages,20);i++){
+   const page=await doc.getPage(i);const tc=await page.getTextContent();
+   texto+=' '+tc.items.map(x=>x.str).join(' ')}
+  const t=norm(texto);
+  const achados=Object.keys(DETECTAR).filter(n=>DETECTAR[n].test(t));
+  if(!achados.length){$('pdf-msg').textContent='Não reconheci nomes de nutrientes neste PDF (pode ser imagem escaneada). Escolha manualmente acima.';return}
+  renderNutrientes([...new Set([...nutrientesSel(),...achados])]);
+  $('pdf-msg').innerHTML=`Nutrientes <strong>mencionados</strong> no arquivo: ${achados.join(', ')}. `+
+   'Isso não significa falta nem excesso. Desmarque o que não quiser e gere a lista. O PDF não foi enviado nem guardado.';
+ }catch(err){$('pdf-msg').textContent='Não consegui ler este PDF aqui. Escolha os nutrientes manualmente acima.'}
+ e.target.value='';});
+
+function renderMe(){
+ $('ola').textContent='Olá, '+me.nome+' 👋';$('cpf-mask').textContent='CPF '+me.cpf_mascarado;
+ const freq=me.frequentes||[];
+ $('frequentes').innerHTML=freq.length?`<h3>Comprar de novo</h3><div class="row">`+
+  freq.map(f=>{const p=produto(f.produto_id);return p&&Number(p.preco)>0?
+   `<button class="sec" data-add="${p.id}">${p.emoji||''} ${p.nome} · ${br(p.preco)}</button>`:''}).join('')+'</div>':'';
+ document.querySelectorAll('#frequentes [data-add]').forEach(b=>b.onclick=()=>addCarrinho(b.dataset.add));
+ const ultima=(me.historico||[])[0];
+ const dias=ultima?Math.floor((Date.now()-new Date(ultima.data))/864e5):null;
+ $('repor').innerHTML=ultima&&dias>=7?`<div class="card aviso">🛒 Faz ${dias} dias da sua última compra registrada.
+  Quer repor os itens frequentes? Veja “Comprar de novo” na aba Comprar.</div>`:'';
+ $('historico').innerHTML=(me.historico||[]).length?me.historico.map(h=>
+  `<div class="item" style="align-items:flex-start"><div><strong>Compra nº ${h.numero}</strong>
+   <div class="muted">${new Date(h.data).toLocaleString('pt-BR')} · ${h.pagamento||''}</div>
+   <div class="muted">${(h.itens||[]).map(i=>`${i.nome} × ${i.quantidade}`).join(' · ')}</div></div>
+   <div style="text-align:right"><strong>${br(h.total)}</strong><br>
+   <button class="sec" data-repetir='${JSON.stringify((h.itens||[]).map(i=>i.produto_id))}'>Repetir itens</button></div></div>`).join('')
+  :'<p class="muted">Ainda sem compras registradas com seu CPF.</p>';
+ document.querySelectorAll('[data-repetir]').forEach(b=>b.onclick=()=>{
+  JSON.parse(b.dataset.repetir).forEach(id=>id&&addCarrinho(id));
+  $('carrinho-card').scrollIntoView({behavior:'smooth'})});
+ const rot={novo:'🆕 Novo — aguardando a loja',preparando:'🧺 Separando',pronto:'✅ Pronto para retirar',
+  concluido:'✔️ Concluído',cancelado:'Cancelado'};
+ $('pedidos').innerHTML=(me.pedidos||[]).length?me.pedidos.map(o=>
+  `<div class="item" style="align-items:flex-start"><div><strong>Pedido nº ${o.numero}</strong>
+   <span class="tag">${rot[o.status]||o.status}</span>
+   <div class="muted">${new Date(o.data).toLocaleString('pt-BR')}</div>
+   <div class="muted">${(o.items||[]).map(i=>`${i.nome} × ${i.quantidade}`).join(' · ')}</div></div>
+   <div style="text-align:right"><strong>${br(o.total)}</strong>
+   ${o.status==='novo'?`<br><button class="sec" data-cancelar="${o.id}">Cancelar</button>`:''}</div></div>`).join('')
+  :'<p class="muted">Nenhum pedido ainda.</p>';
+ document.querySelectorAll('[data-cancelar]').forEach(b=>b.onclick=async()=>{
+  try{await rpc('hortifruti_customer_order_cancel',{p_token:tokenCliente,p_id:b.dataset.cancelar});await carregar(false)}
+  catch(e){alert(e.message)}});
+ if(me.lista&&(me.lista.items||[]).length&&!listaAtual.length){
+  listaAtual=me.lista.items;renderNutrientes(me.lista.nutrientes||[]);renderLista()}}
+async function carregar(mostrar=true){
+ if(!tokenCliente){$('auth').hidden=false;$('app').hidden=true;return}
+ me=await rpc('hortifruti_customer_me',{p_token:tokenCliente});
+ if(!me.vinculado){tokenCliente='';localStorage.removeItem('horti-cliente-token');
+  $('auth').hidden=false;$('app').hidden=true;return}
+ $('auth').hidden=true;$('app').hidden=false;
+ catalogo=await rpc('hortifruti_catalog_public');
+ renderCatalogo();renderMe();renderCarrinho()}
+renderNutrientes();renderLista();
+carregar().catch(e=>msg($('auth-msg'),e.message,1));
+setInterval(async()=>{if(!$('app').hidden){try{
+ catalogo=await rpc('hortifruti_catalog_public');renderCatalogo();renderCarrinho();
+ me=await rpc('hortifruti_customer_me',{p_token:tokenCliente});renderMe()}catch(e){}}},20000);
+</script></body></html>
