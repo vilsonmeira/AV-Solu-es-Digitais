@@ -348,16 +348,13 @@
     banner.innerHTML = '<h3>🚨 Alertas da loja</h3><div class="horti-alertas-botoes">' +
       '<button type="button" id="ha-sem-preco" class="' + (c.semPreco.length ? 'piscando' : 'sec') + '">' +
         '⚠️ ' + c.semPreco.length + ' sem preço — atualizar</button>' +
-      '<button type="button" id="ha-negativos" class="' + (c.negativos.length ? 'piscando' : 'sec') + '">' +
-        '⚠️ ' + c.negativos.length + ' estoque negativo — acertar</button>' +
       '<button type="button" id="ha-camera" class="sec">📷 Ler código de barras</button>' +
       '<button type="button" id="ha-csv" class="sec">⬇️ Lista reposição/preços (CSV)</button></div>' +
       '<p style="margin:9px 0 0;color:#6c5722">' +
-      c.negativos.length + ' com estoque negativo · ' + c.semEstoque.length + ' sem estoque · ' + c.baixo.length + ' com estoque baixo · ' +
+      c.baixo.length + ' com estoque baixo · ' +
       c.validade7.length + ' vencendo em até 7 dias · ' + c.vencidos.length + ' vencido(s)' +
       (total ? '' : ' · tudo certo por aqui 🎉') + '</p>';
     banner.querySelector('#ha-sem-preco').addEventListener('click', abrirSemPreco);
-    banner.querySelector('#ha-negativos').addEventListener('click', abrirNegativos);
     banner.querySelector('#ha-camera').addEventListener('click', lerCamera);
     banner.querySelector('#ha-csv').addEventListener('click', exportarCSV);
     painel();
