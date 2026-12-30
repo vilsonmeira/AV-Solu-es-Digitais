@@ -86,3 +86,29 @@ body { background: #f0f4e9; color: #333; }
 .importar-planilha summary{font-weight:700;color:#2e7d32;cursor:pointer}
 .importar-planilha code{display:block;background:#f5f5f5;padding:8px;border-radius:6px;margin:8px 0;overflow-x:auto}
 .importar-planilha p{font-size:.85rem;color:#555;margin:6px 0}
+
+/* ===== Tema Frente de Caixa clássico (pedido do Vilson, 30/12/2026) ===== */
+body{background:#2f5f8f!important;font-family:Arial,Helvetica,sans-serif}
+.app-container{background:#2f5f8f}
+.cabecalho{background:#c9ced6!important;color:#1a237e;border-bottom:3px solid #1a237e}
+.cabecalho .logo,.cabecalho h1{color:#1a237e!important;text-transform:uppercase;letter-spacing:1px}
+.area-produtos{background:#2f5f8f}
+.area-venda{background:#2f5f8f!important}
+.carrinho{background:#2f5f8f!important;border:2px solid #1a237e;border-radius:4px}
+.lista-cabecalho{background:#c9ced6;color:#1a237e;font-weight:700;text-transform:uppercase}
+.lista-itens{background:#fff9c4!important;color:#1a237e;font-family:"Courier New",monospace;font-size:1.05rem;min-height:220px;border:2px inset #8d94a6}
+.lista-itens .vazio{color:#5c6bc0}
+.codigo-qtde label{color:#fff;font-weight:700;text-transform:uppercase}
+.codigo-qtde input{background:#fff9c4!important;border:2px inset #8d94a6;color:#1a237e;font-size:1.3rem;font-weight:700;text-align:center}
+.resumo{background:#c9ced6!important;color:#1a237e;border:2px solid #1a237e;border-radius:4px}
+.linha-resumo.total{font-size:1.6rem;font-weight:800;color:#1a237e;text-transform:uppercase}
+.linha-resumo.total span:last-child{color:#d50000;font-size:2.2rem}
+.cartao-produto{background:#fffde7!important;border:2px solid #1a237e;border-radius:4px}
+.cartao-produto .nome{color:#1a237e;text-transform:uppercase;font-weight:700}
+.cartao-produto .preco{color:#d50000;font-weight:800;font-size:1.25rem}
+.categorias button{background:#c9ced6;color:#1a237e;border:2px outset #eceff1;border-radius:4px;font-weight:700;text-transform:uppercase}
+.categorias button.cat-ativo{background:#fff9c4;color:#d50000}
+.busca input{background:#fff9c4!important;border:2px inset #8d94a6;color:#1a237e;font-size:1.1rem}
+.btn-acao{border-radius:4px!important;border:2px outset #eceff1;font-weight:700;text-transform:uppercase}
+.btn-primario{background:#2e7d32!important;color:#fff!important}
+.forma-pagamento button,.pagamento button{background:#c9ced6;color:#1a237e;border:2px outset #eceff1;border-radius:4px;font-weight:700}
