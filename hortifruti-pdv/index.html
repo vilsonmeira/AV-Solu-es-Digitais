@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- PWA → Aplicativo Móvel -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#2e7d32">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="PDV Hortifrúti">
+    <link rel="apple-touch-icon" href="icone-192.svg">
+    <title>Hortifruti PDV — Ponto de Venda</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+      .painel-sugestoes{background:#fff;border:1px solid #dcebd7;border-radius:12px;padding:14px;box-shadow:0 2px 8px #00000008}
+      .painel-sugestoes[hidden]{display:none}.painel-sugestoes h4{color:#2e7d32;margin-bottom:7px}
+      .sugestoes-aviso{font-size:.76rem;color:#666;margin-bottom:8px}
+      .sugestao-produto{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;border-top:1px solid #eee}
+      .sugestao-produto>div{display:flex;flex-direction:column;gap:3px;min-width:0}
+      .sugestao-produto small{font-size:.73rem;color:#607d5b}.sugestao-produto span{font-size:.8rem;color:#444}
+      .btn-sugestao{border:0;border-radius:7px;padding:8px 10px;background:#e8f5e9;color:#256029;font-weight:600;cursor:pointer;white-space:nowrap}
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <header class="cabecalho">
+            <div class="logo">
+                <span class="fruta">🍉</span>
+                <h1>Hortifruti <span>PDV</span></h1>
+                <span class="fruta">🍎</span>
+            </div>
+            <div class="navegacao">
+                <a href="pedidos-cliente.html">🔔 Pedidos de clientes <span id="badge-pedidos"></span></a>
+                <a href="gerencial.html">📋 Menu Gerencial <span class="teclas-atalho">[F9]</span></a>
+            </div>
+        </header>
+        <main class="conteudo-principal">
+            <section class="area-produtos">
+                <div class="busca">
+                    <input type="text" id="campo-busca" placeholder="🔍 Buscar produto... [F2]" autofocus>
+                    <button class="btn-acao btn-primario" id="btn-buscar">Buscar</button>
+                </div>
+                <div class="categorias" id="categorias">
+                    <button class="cat-ativo" data-cat="todos">Todos</button>
+                    <button data-cat="bebidas">Bebidas</button>
+                    <button data-cat="frutas">Frutas</button>
+                    <button data-cat="verduras">Verduras</button>
+                    <button data-cat="legumes">Legumes</button>
+                    <button data-cat="temperos">Temperos</button>
+                    <button data-cat="outros">Outros</button>
+                </div>
+                <div class="grade-produtos" id="grade-produtos">
+                    <!-- Produtos carregados via JS -->
+                </div>
+                <details class="importar-planilha">
+                    <summary>📥 Importar produtos de planilha (CSV/XLSX)</summary>
+                    <p>Formato esperado (primeira linha = cabeçalho), no modelo das planilhas de importação:</p>
+                    <code>codigo;nome;preco;estoque;unidade;categoria</code>
+                    <p>Exemplo: <code>1;Abacaxi;13,99;20;un;frutas</code> — unidade: kg ou un; categoria: frutas, legumes, verduras, temperos, bebidas ou outros.
+                    Produtos com o mesmo código (ou mesmo nome) têm preço e estoque atualizados na nuvem; os novos são cadastrados.</p>
+                    <input type="file" id="arquivo-planilha" accept=".csv,.xlsx,.xls">
+                    <button type="button" class="btn-acao btn-primario" id="btn-importar-planilha">Importar e atualizar na nuvem</button>
+                    <span id="importar-status" role="status"></span>
+                </details>
+
+                <details class="importar-planilha" id="painel-precos">
+                    <summary>💲 Preços sugeridos por localização</summary>
+                    <p>Sugestão = referência de atacado (CEAGESP/SP registrada ou referência inicial da categoria, editável na tabela)
+                    + margem configurável, arredondando para ,99. <strong>Nada é aplicado sem a sua confirmação.</strong></p>
+                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:10px 0">
+                        <label>Bairro da loja<input id="precos-bairro" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:6px"></label>
+                        <label>Cidade/UF<input id="precos-cidade" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:6px"></label>
+                        <label>Margem sobre o atacado (%)<input id="precos-margem" type="number" min="0" step="1" style="width:100%;padding:8px;border:1px solid #ccc;border-radius:6px"></label>
+                        <label style="align-self:end"><input type="checkbox" id="precos-arredondar"> Arredondar para ,99</label>
+                        <label style="align-self:end"><input type="checkbox" id="precos-mostrar-todos"> Mostrar também produtos já precificados</label>
+                    </div>
+                    <p id="precos-resumo" role="status"></p>
+                    <div style="overflow:auto;max-height:420px">
+                    <table style="border-collapse:collapse;width:100%;font-size:.85rem">
+                        <thead><tr><th></th><th style="text-align:left">Produto</th><th style="text-align:left">Preço atual</th><th style="text-align:left">Referência atacado (R$)</th><th style="text-align:left">Margem</th><th style="text-align:left">Sugerido</th></tr></thead>
+                        <tbody id="precos-lista"></tbody>
+                    </table>
+                    </div>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+                        <button type="button" class="btn-acao btn-primario" id="precos-aplicar-sem-preco">Aplicar em todos sem preço</button>
+                        <button type="button" class="btn-acao btn-secundario" id="precos-aplicar-selecionados">Aplicar nos selecionados</button>
+                        <span id="precos-status" role="status" style="align-self:center"></span>
+                    </div>
+                </details>
+            </section>
+            <aside class="area-venda">
+                <section id="painel-cliente-pdv" style="background:#f1f8e9;border:1px solid #c8e6c9;border-radius:10px;padding:12px;margin:0 0 12px">
+                    <h4 style="margin:0 0 8px;color:#256029">👤 Cliente e cupom ao vivo 🧾</h4>
+                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px">
+                        <input id="cliente-cpf" inputmode="numeric" maxlength="14" placeholder="CPF do cliente" aria-label="CPF do cliente" style="padding:10px;border:1px solid #cbd8c7;border-radius:7px">
+                        <input id="cliente-nome" placeholder="Nome do cliente" aria-label="Nome do cliente" style="padding:10px;border:1px solid #cbd8c7;border-radius:7px">
+                        <input id="cliente-telefone" inputmode="tel" placeholder="Telefone (opcional)" aria-label="Telefone do cliente" style="padding:10px;border:1px solid #cbd8c7;border-radius:7px">
+                    </div>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+                        <button type="button" id="btn-cliente-buscar" class="btn-acao btn-secundario">Buscar CPF</button>
+                        <button type="button" id="btn-cliente-salvar" class="btn-acao btn-primario">Cadastrar cliente</button>
+                        <button type="button" id="btn-mostrar-recibo" class="btn-acao btn-secundario" style="display:none">Mostrar QR Code</button>
+                        <button type="button" id="btn-cupom-whatsapp-ao-vivo" class="btn-acao" style="background:#25d366;color:#fff">💬 Enviar cupom ao vivo no WhatsApp</button>
+                        <span id="cliente-status" role="status" style="align-self:center;font-size:.82rem;color:#375b35">Informe o CPF: o cliente acompanha o cupom ao vivo na área dele, item a item.</span>
+                    </div>
+                    <div id="cliente-selecionado" style="display:none;margin-top:8px;color:#256029;font-weight:600"></div>
+                    <p style="margin:8px 0 0;font-size:.82rem"><a href="https://av-solucoes-digitais.vercel.app/hortifruti-cliente.html" target="_blank" rel="noopener">📱 Cliente: sua área (cupom ao vivo, histórico, lista e pedidos)</a></p>
+                    <p style="margin:6px 0 0;font-size:.78rem;color:#667">💬 A “impressora” pode ser o WhatsApp do cliente: ele recebe o link do cupom ao vivo e, ao finalizar, o cupom completo. Envio automático sem tocar na tela exige a WhatsApp Business API oficial; sem ela, abre a conversa pronta para enviar.</p>
+                </section>
+                <div id="modal-recibo-online" style="display:none;position:fixed;inset:0;background:#0009;z-index:10010;align-items:center;justify-content:center;padding:16px">
+                    <div style="background:white;border-radius:14px;padding:20px;max-width:380px;width:100%;text-align:center">
+                        <h3 style="margin-top:0">📲 Acompanhe esta compra</h3><p>O cliente logado já vê o cupom ao vivo na área dele. Se preferir, peça para escanear o QR Code. Os itens e valores serão atualizados durante a venda.</p>
+                        <div id="qr-recibo-online" style="display:flex;justify-content:center;margin:14px auto"></div>
+                        <p id="url-recibo-online" style="font-size:11px;word-break:break-all;color:#666"></p>
+                        <button type="button" id="btn-fechar-recibo" class="btn-acao btn-secundario">Fechar</button>
+                    </div>
+                </div>
+
+                <div class="carrinho">
+                    <div class="codigo-qtde">
+                        <label>Código
+                            <input type="text" id="campo-codigo" inputmode="numeric" placeholder="Código de barras, código ou nome + Enter">
+                        </label>
+                        <label>Qtde
+                            <span class="qtde-controle">
+                                <button type="button" id="qtde-menos" aria-label="Diminuir quantidade">−</button>
+                                <input type="number" id="campo-qtde" value="1" min="1" step="1">
+                                <button type="button" id="qtde-mais" aria-label="Aumentar quantidade">+</button>
+                            </span>
+                        </label>
+                    </div>
+                    <h3>🛒 Venda <span id="qtd-itens">(0)</span></h3>
+                    <div class="lista-cabecalho"><span>Produto</span><span>Qtde</span><span>Unitário</span><span>Total</span></div>
+                    <div class="lista-itens" id="lista-itens">
+                        <p class="vazio">Nenhum produto adicionado</p>
+                    </div>
+                    <div class="peso-balanza" id="area-peso" style="display: none;">
+                        <label>Peso (kg):</label>
+                        <input type="number" step="0.001" id="peso-input" placeholder="0.000">
+                        <button type="button" id="btn-ler-balanca" title="Ler peso da balança Toledo/Prix ligada por USB/serial">⚖️ Ler balança</button>
+                        <button id="btn-aplicar-peso">Aplicar</button>
+                        <span id="balanca-status" role="status"></span>
+                    </div>
+                    <div class="resumo">
+                        <div class="linha-resumo">
+                            <span>Subtotal</span>
+                            <span id="subtotal">R$ 0,00</span>
+                        </div>
+                        <div class="linha-resumo">
+                            <span>Desconto</span>
+                            <span id="desconto-valor">R$ 0,00</span>
+                        </div>
+                        <div class="linha-resumo total">
+                            <span>Valor Total</span>
+                            <span id="total">R$ 0,00</span>
+                        </div>
+                        <div class="linha-resumo">
+                            <span>Valor recebido</span>
+                            <input type="number" id="valor-recebido" step="0.01" min="0" placeholder="0,00" style="width:110px;padding:6px;border:1px solid #ccc;border-radius:6px;text-align:right">
+                        </div>
+                        <div class="linha-resumo">
+                            <span>Troco</span>
+                            <span id="troco-valor">R$ 0,00</span>
+                        </div>
+                        <div class="linha-resumo">
+                            <span>Cupom vai para</span>
+                            <select id="destino-cupom" aria-label="Destino do cupom" style="padding:6px;border:1px solid #ccc;border-radius:6px;max-width:62%">
+                                <option value="whatsapp" selected>💬 WhatsApp do cliente</option>
+                                <option value="ambos">💬 WhatsApp + impressora</option>
+                                <option value="impressora">🖨️ Só impressora térmica</option>
+                            </select>
+                            <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">
+                                <button type="button" class="btn-acao btn-secundario" onclick="window.conectarImpressoraBluetooth&&window.conectarImpressoraBluetooth()">🔵 Conectar impressora Bluetooth</button>
+                                <button type="button" class="btn-acao btn-secundario" onclick="window.testarImpressora&&window.testarImpressora()">🧪 Testar impressão</button>
+                                <select aria-label="Largura da bobina" style="padding:6px;border:1px solid #ccc;border-radius:6px" onchange="localStorage.setItem('larguraRecibo',this.value)">
+                                    <option value="80">Bobina 80mm</option>
+                                    <option value="58">Bobina 58mm</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="linha-resumo">
+                            <span>Impressora térmica</span>
+                            <select id="largura-recibo" style="padding:6px;border:1px solid #ccc;border-radius:6px">
+                                <option value="80">80 mm</option>
+                                <option value="58">58 mm</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <section class="painel-sugestoes" id="painel-sugestoes" hidden aria-live="polite"></section>
+                <div class="pagamento">
+                    <h4>Forma de Pagamento</h4>
+                    <div class="botoes-pagamento" id="botoes-pag">
+                        <button class="btn-pag" data-pag="dinheiro">💵 Dinheiro</button>
+                        <button class="btn-pag" data-pag="alimentacao">🍽️ Alim.</button>
+                        <button class="btn-pag" data-pag="pix">📱 PIX</button>
+                        <button type="button" class="btn-pag" data-pag="cartao_debito" aria-pressed="false">💳 Débito</button>
+                        <button type="button" class="btn-pag" data-pag="cartao_credito" aria-pressed="false">💳 Crédito</button>
+                        <button class="btn-pag" data-pag="crediario">📝 Crediário</button>
+                    </div>
+                    <div class="botoes-acao">
+                        <button class="btn-cancelar" id="btn-cancelar">🗑️ Cancelar</button>
+                        <button class="btn-finalizar" id="btn-finalizar">✅ Receber e Finalizar</button>
+                    </div>
+                </div>
+            </aside>
+        </main>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+    <script src="licenca.js?v=20261216-1"></script>
+    <script src="auth.js?v=20261216-licenca"></script>
+    <script src="catalogo-produtos.js"></script>
+    <script src="modulos/impressora.js?v=20261230-bluetooth"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="cliente-recibo.js?v=20261227-cupom-whatsapp"></script>
+    <script src="modulos/cupom-whatsapp.js?v=20261227-1"></script><!-- cupom-whatsapp-v1 -->
+    <script src="inteligencia-mercado.js?v=20261220-sugerido"></script>
+    <script src="app.js?v=20261227-cupom-whatsapp"></script>
+    <script src="modulos/balanca.js"></script>
+    <script src="modulos/importacao.js"></script>
+    <script src="modulos/precos.js"></script>
+    <script src="modulos/gestao-alertas.js?v=20261220-estoque-negativo"></script>
+    <script src="modulos/pedidos-alerta.js?v=20261219-cliente"></script>
+<script src="https://av-solucoes-digitais.vercel.app/avaliacao.js" defer data-app="hortifruti" data-nome="Hortifruti PDV"></script><!-- avaliacao-v1 --><script src="../trocar-senha.js?v=1" defer></script><!-- trocar-senha-v1 --></body>
+</html>
