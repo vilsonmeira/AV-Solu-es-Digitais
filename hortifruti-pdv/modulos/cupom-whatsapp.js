@@ -61,6 +61,7 @@
       '<label style="display:block;font-size:.85rem;font-weight:600;margin-bottom:4px">WhatsApp do cliente (com DDD)</label>' +
       '<input id="cupom-wa-telefone" inputmode="tel" placeholder="Ex.: 11 99999-9999" style="width:100%;box-sizing:border-box;padding:11px;border:1px solid #cbd8c7;border-radius:8px;font-size:1rem">' +
       '<pre id="cupom-wa-preview" style="white-space:pre-wrap;word-break:break-word;background:#f1f8e9;border:1px solid #c8e6c9;border-radius:8px;padding:10px;font-size:.82rem;max-height:240px;overflow:auto"></pre>' +
+      '<button type="button" id="cupom-imprimir-termica" style="display:block;width:100%;text-align:center;background:#1a237e;color:#fff;font-weight:700;font-size:1.05rem;padding:14px;border-radius:10px;border:0;margin-bottom:8px">🖨️ Imprimir na térmica agora</button>' +
       '<a id="cupom-wa-enviar" href="#" target="_blank" rel="noopener" style="display:block;text-align:center;background:#25d366;color:#fff;font-weight:700;font-size:1.05rem;padding:14px;border-radius:10px;text-decoration:none">💬 Enviar cupom no WhatsApp</a>' +
       '<p id="cupom-wa-aviso" style="font-size:.8rem;color:#b3261e;min-height:1em"></p>' +
       '<p style="font-size:.78rem;color:#667">' + NOTA_API + '</p>' +
@@ -68,6 +69,11 @@
       '</div>';
     document.body.appendChild(m);
     el('cupom-wa-fechar').addEventListener('click', function () { m.style.display = 'none'; });
+    el('cupom-imprimir-termica').addEventListener('click', function () {
+      var texto = montarMensagemCupom(ultimaVenda, ultimaUrlRecibo).replace(/\*/g, '');
+      if (window.printarCupom) window.printarCupom(texto);
+      else alert('Módulo de impressão não carregou. Atualize a página.');
+    });
     el('cupom-wa-telefone').addEventListener('input', atualizarLinkModal);
     el('cupom-wa-enviar').addEventListener('click', function (ev) {
       if (!atualizarLinkModal()) { ev.preventDefault(); el('cupom-wa-telefone').focus(); }
