@@ -59,7 +59,7 @@ body{background:#f4f7f2}.usuarios-wrap{max-width:1100px;margin:24px auto;padding
  }
  async function call(payload){
    const supabase=clienteAutenticado();
-   const {data,error}=await supabase.functions.invoke('hortifruti-admin-users',{body:payload});
+   const {data,error}=await supabase.rpc('hortifruti_admin_users',{p_action:payload.action,p_user_id:payload.user_id||null,p_nome:payload.nome||null,p_email:payload.email||null,p_senha:payload.senha||null,p_papel:payload.papel||null,p_ativo:payload.ativo??null,p_permissoes:payload.permissoes||null});
    if(error) throw new Error(data?.error||error.message||'Falha ao comunicar com o servidor.');
    if(data?.error) throw new Error(data.error);
    return data;
