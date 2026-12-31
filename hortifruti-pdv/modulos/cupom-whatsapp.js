@@ -71,22 +71,42 @@
     document.body.appendChild(m);
     el('cupom-wa-fechar').addEventListener('click', function () { m.style.display = 'none'; });
     el('cupom-baixar-imagem').addEventListener('click', function () {
-      var texto = montarMensagemCupom(ultimaVenda, ultimaUrlRecibo).replace(/\*/g, '');
-      var linhas = [];
-      texto.split('\n').forEach(function (l) {
-        while (l.length > 32) { linhas.push(l.slice(0, 32)); l = l.slice(32); }
-        linhas.push(l);
+      var venda = ultimaVenda || {};
+      var data = venda.data ? new Date(venda.data) : new Date();
+      var linhas = ['HORTIFRUTI', data.toLocaleString('pt-BR') + (venda.numero ? '  Venda ' + venda.numero : ''), '------------------------------'];
+      (venda.itens || []).forEach(function (i) {
+        var q = Number(i.quantidade) || 0, pr = Number(i.preco) || 0;
+        var desc = Number(i.descontoValor != null ? i.descontoValor : i.desconto) || 0;
+        linhas.push(String(i.nome || '').toUpperCase().slice(0, 30));
+        linhas.push('  ' + String(q).replace('.', ',') + ' ' + (i.unidade || 'un') + ' x ' + moeda(pr) + ' = ' + moeda(pr * q - desc));
       });
-      var c = document.createElement('canvas');
-      c.width = 384; c.height = Math.max(200, linhas.length * 26 + 40);
-      var x = c.getContext('2d');
-      x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
-      x.fillStyle = '#000'; x.font = 'bold 20px monospace';
-      linhas.forEach(function (l, i) { x.fillText(l, 10, 36 + i * 26); });
-      var a = document.createElement('a');
-      a.download = 'cupom-hortifruti.png';
-      a.href = c.toDataURL('image/png');
-      a.click();
+      linhas.push('------------------------------');
+      if (Number(venda.desconto) > 0) linhas.push('Desconto: -' + moeda(venda.desconto));
+      linhas.push('TOTAL: ' + moeda(venda.total));
+      if (venda.formaPagamento) linhas.push('Pagamento: ' + pagamentoNome(venda.formaPagamento));
+      if (Number(venda.recebido) > 0) linhas.push('Recebido: ' + moeda(venda.recebido) + '  Troco: ' + moeda(Math.max(0, Number(venda.recebido) - Number(venda.total || 0))));
+      linhas.push('', 'Cadastre esta compra no seu CPF:', 'aponte a camera para o QR Code');
+      function desenhar(qrImg) {
+        var c = document.createElement('canvas');
+        c.width = 384; c.height = linhas.length * 24 + (qrImg ? 250 : 60);
+        var x = c.getContext('2d');
+        x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+        x.fillStyle = '#000'; x.font = 'bold 19px monospace';
+        linhas.forEach(function (l, i) { x.fillText(l, 8, 30 + i * 24); });
+        if (qrImg) x.drawImage(qrImg, 72, linhas.length * 24 + 16, 240, 240);
+        x.font = 'bold 17px monospace';
+        x.fillText('Obrigado! Volte sempre!', 8, c.height - 12);
+        var a = document.createElement('a');
+        a.download = 'cupom-hortifruti.png';
+        a.href = c.toDataURL('image/png');
+        a.click();
+      }
+      var linkCadastro = ultimaUrlRecibo || AREA_CLIENTE;
+      var img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = function () { desenhar(img); };
+      img.onerror = function () { desenhar(null); };
+      img.src = 'https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=' + encodeURIComponent(linkCadastro);
     });
     el('cupom-imprimir-termica').addEventListener('click', function () {
       var texto = montarMensagemCupom(ultimaVenda, ultimaUrlRecibo).replace(/\*/g, '');
