@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pedidos de clientes | HortiFruti PDV</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f7f1;font-family:Arial,sans-serif;color:#243124}
+header{background:#256029;color:#fff;padding:16px}main{max-width:820px;margin:auto;padding:14px}
+.card{background:#fff;border-radius:14px;padding:16px;margin:12px 0;box-shadow:0 3px 14px #173b1814}
+label{display:block;font-weight:700;margin:12px 0 5px}input{width:100%;padding:12px;border:1px solid #cbd8c7;border-radius:9px;font-size:16px}
+button{border:0;border-radius:9px;padding:11px 13px;background:#2e7d32;color:#fff;font-weight:700;cursor:pointer}
+button.sec{background:#e8f5e9;color:#256029}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.muted{color:#637063;font-size:13px;line-height:1.5}.item{border-top:1px solid #eee;padding:12px 0}
+.tag{display:inline-block;border-radius:20px;padding:3px 10px;font-size:12px;font-weight:800;background:#e8f5e9;color:#256029}
+.novo{border:3px solid #f9a825;animation:piscar 1s infinite alternate}
+@keyframes piscar{from{box-shadow:0 0 0 #f9a82500}to{box-shadow:0 0 22px #f9a825}}
+#alerta{background:#f9a825;color:#3e2723;font-weight:800;border-radius:12px;padding:14px;text-align:center}
+[hidden]{display:none!important}
+</style></head><body>
+<header><h1 style="margin:0">🔔 Pedidos de clientes</h1><p style="margin:4px 0 0">Aviso em tempo real para o caixa. Só itens e contato — sem CPF completo e sem dados de exame. · <a href="hortifruti-pdv/" style="color:#fff;font-weight:700">🧾 Abrir PDV (cupom ao vivo)</a></p></header>
+<main>
+<section id="login" class="card"><h2>Entrar como operador/gerente</h2>
+<form id="form-login"><label>E-mail</label><input id="email" type="email" required>
+<label>Senha</label><input id="senha" type="password" required>
+<p><button style="width:100%">Entrar</button></p></form><div id="msg"></div></section>
+<section id="app" hidden>
+ <div id="alerta" hidden></div>
+ <div class="card row" style="justify-content:space-between">
+  <span id="resumo"></span>
+  <span class="row"><button id="som" class="sec">🔔 Ativar som do alerta</button>
+  <button id="sair" class="sec">Sair</button></span>
+ </div>
+ <section class="card" id="pag-config" hidden>
+  <h2>💳 Pagamento direto na conta do gerente</h2>
+  <p class="muted">Cadastre <strong>uma</strong> das opções (ou as duas). O dinheiro cai direto na sua conta — este sistema não fica com o dinheiro nem confirma sozinho: confira no banco e marque “Pagamento recebido” no pedido.<br>
+  <strong>Pix:</strong> cole sua chave Pix (celular, e-mail, CPF/CNPJ ou aleatória). Nunca informe senha do banco.<br>
+  <strong>Link de pagamento:</strong> cole o link criado no seu banco ou em Mercado Pago/PagBank/Stone etc. (aceita cartão, mas pode ter taxa e prazo). Teste o link: alguns links fixos não preenchem o valor do pedido.</p>
+  <form id="form-pag">
+   <label>Chave Pix (opcional)</label><input id="pag-chave" placeholder="Ex.: celular com DDD, e-mail ou chave aleatória">
+   <label>Nome do recebedor (como aparece no Pix)</label><input id="pag-nome" placeholder="Ex.: AV SOLUCOES DIGITAIS">
+   <label>Cidade</label><input id="pag-cidade" placeholder="Ex.: SAO PAULO">
+   <label>Link de pagamento do banco/gateway (opcional)</label><input id="pag-link" type="url" placeholder="https://...">
+   <label>Instrução para o cliente (opcional)</label><input id="pag-instrucoes" placeholder="Ex.: Envie o comprovante no WhatsApp da loja">
+   <label style="font-weight:400"><input id="pag-ativo" type="checkbox" style="width:auto"> Mostrar pagamento para o cliente</label>
+   <p><button>Salvar pagamento</button></p><div id="pag-msg" role="status"></div>
+  </form></section>
+ <div id="solicitacoes"></div>
+ <div id="lista"></div>
+</section></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+'use strict';
+const sb=window.supabase.createClient('https://zeejleodbzmtvtowwhaq.supabase.co','sb_publishable_vMyY7rBOPp2blqEnrkRZJQ_NDuQ1btd');
+const $=id=>document.getElementById(id);
+const br=n=>(Number(n)||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+let conhecidos=new Set(),conhecidasSol=new Set(),primeira=true,somLigado=false;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+$('som').onclick=()=>{somLigado=true;$('som').textContent='🔔 Som ativado';apitar()};
+function apitar(){if(!somLigado)return;try{const c=new(window.AudioContext||window.webkitAudioContext)();
+ [880,880,1174].forEach((f,i)=>{const o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);
+ o.frequency.value=f;g.gain.value=.12;o.start(c.currentTime+i*.22);o.stop(c.currentTime+i*.22+.18)})}catch(e){}
+ if(navigator.vibrate)navigator.vibrate([200,100,200])}
+async function rpc(n,a){const{data,error}=await sb.rpc(n,a||{});if(error)throw new Error(error.message);return data}
+$('form-login').onsubmit=async e=>{e.preventDefault();
+ const{error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('senha').value});
+ if(error){$('msg').textContent='E-mail ou senha incorretos.';return}carregar()};
+$('sair').onclick=async()=>{await sb.auth.signOut();location.reload()};
+const rot={novo:'🆕 NOVO PEDIDO',preparando:'🧺 Separando',pronto:'✅ Pronto',concluido:'✔️ Concluído',cancelado:'Cancelado'};
+async function carregar(){
+ const{data:{session}}=await sb.auth.getSession();
+ if(!session){$('login').hidden=false;$('app').hidden=true;return}
+ let pedidos,solicitacoes=[];
+ try{pedidos=await rpc('hortifruti_operator_orders')}
+ catch(e){$('login').hidden=false;$('msg').textContent='Esta conta não é da equipe do PDV.';return}
+ try{solicitacoes=await rpc('hortifruti_operator_price_requests')}catch(e){}
+ $('login').hidden=true;$('app').hidden=false;
+ const novos=pedidos.filter(p=>p.status==='novo');
+ const solPend=solicitacoes.filter(r=>r.status==='pendente');
+ $('alerta').hidden=!(novos.length||solPend.length);
+ $('alerta').textContent=[novos.length?`🔔 ${novos.length} pedido(s) novo(s)`:'',
+   solPend.length?`🙋 ${solPend.length} solicitação(ões) de preço aguardando o gerente`:''].filter(Boolean).join(' · ')+'!';
+ $('resumo').textContent=`${pedidos.length} pedido(s) nos últimos 7 dias · atualiza sozinho`;
+ const idsNovos=novos.map(p=>p.id).filter(id=>!conhecidos.has(id));
+ const solNovas=solPend.map(r=>r.id).filter(id=>!conhecidasSol.has(id));
+ if(!primeira&&(idsNovos.length||solNovas.length))apitar();
+ conhecidos=new Set(pedidos.map(p=>p.id));
+ conhecidasSol=new Set(solicitacoes.map(r=>r.id));primeira=false;
+ renderSolicitacoes(solicitacoes);
+ $('lista').innerHTML=pedidos.length?pedidos.map(p=>`<section class="card ${p.status==='novo'?'novo':''}">
+  <div class="row" style="justify-content:space-between"><strong>Pedido nº ${p.numero} — ${p.cliente}</strong>
+  <span class="tag">${rot[p.status]||p.status}</span></div>
+  <p class="muted">${new Date(p.data).toLocaleString('pt-BR')} · CPF ${p.cpf_mascarado}
+  ${p.telefone?`· <a href="https://wa.me/55${String(p.telefone).replace(/\D/g,'')}" target="_blank" rel="noopener">WhatsApp do cliente</a>`:''}</p>
+  ${(p.items||[]).map(i=>`<div class="item">${i.emoji||''} <strong>${i.nome}</strong> × ${i.quantidade} ${i.unidade} — ${br(i.total)}</div>`).join('')}
+  ${p.observacao?`<p>📝 ${p.observacao}</p>`:''}
+  <p style="text-align:right">Total estimado: <strong>${br(p.total)}</strong></p>
+  <p>${p.pagamento_status==='pago'?'✅ <strong>Pagamento recebido</strong> (confirmado pela loja)':p.pagamento_status==='informado'?'🟡 <strong>Cliente informou que pagou</strong>'+(p.pagamento_metodo?' via '+p.pagamento_metodo:'')+' — confira no banco antes de entregar':'💳 Pagamento pendente'}</p>
+  <div class="row">${p.pagamento_status!=='pago'?`<button class="sec" data-pago="${p.id}">✅ Pagamento recebido (conferi no banco)</button>`:`<button class="sec" data-naopago="${p.id}">Desfazer confirmação</button>`}</div>
+  <div class="row">
+   ${p.status==='novo'?`<button data-st="preparando" data-id="${p.id}">Começar a separar</button>`:''}
+   ${p.status==='preparando'?`<button data-st="pronto" data-id="${p.id}">Marcar pronto</button>`:''}
+   ${p.status==='pronto'?`<button data-st="concluido" data-id="${p.id}">Concluir entrega</button>`:''}
+   ${['novo','preparando'].includes(p.status)?`<button class="sec" data-st="cancelado" data-id="${p.id}">Cancelar</button>`:''}
+  </div></section>`).join('')
+  :'<section class="card">Nenhum pedido de cliente ainda.</section>';
+ document.querySelectorAll('[data-st]').forEach(b=>b.onclick=async()=>{
+  b.disabled=true;try{await rpc('hortifruti_operator_order_update',{p_id:b.dataset.id,p_status:b.dataset.st});await carregar()}
+  catch(e){alert(e.message);b.disabled=false}});
+ document.querySelectorAll('[data-pago]').forEach(b=>b.onclick=async()=>{
+  if(!confirm('Você conferiu o recebimento na conta?'))return;
+  b.disabled=true;try{await rpc('hortifruti_operator_order_payment',{p_id:b.dataset.pago,p_pago:true});await carregar()}
+  catch(e){alert(e.message);b.disabled=false}});
+ document.querySelectorAll('[data-naopago]').forEach(b=>b.onclick=async()=>{
+  b.disabled=true;try{await rpc('hortifruti_operator_order_payment',{p_id:b.dataset.naopago,p_pago:false});await carregar()}
+  catch(e){alert(e.message);b.disabled=false}});
+ carregarPagConfig()}
+function renderSolicitacoes(sols){
+ const pend=sols.filter(r=>r.status==='pendente');
+ const antigas=sols.filter(r=>r.status!=='pendente').slice(0,10);
+ const rotS={pendente:'🙋 SOLICITOU PREÇO',respondida:'✅ Preço definido',indisponivel:'🚫 Indisponível'};
+ $('solicitacoes').innerHTML=(pend.length||antigas.length)?`<section class="card ${pend.length?'novo':''}">
+  <h2 style="margin-top:0">🙋 Solicitações de preço ${pend.length?`(${pend.length} aguardando)`:''}</h2>
+  <p class="muted">Cliente viu produto sem preço e solicitou. ${pend.length&&pend[0].sou_gerente?'Defina o preço ou marque indisponível — a resposta aparece na conta do cliente.':'Somente o gerente define o preço ou marca indisponível.'}</p>
+  ${pend.map(r=>`<div class="item">
+   <div class="row" style="justify-content:space-between"><strong>${esc(r.emoji||'')} ${esc(r.produto)} — ${esc(r.cliente)}</strong>
+   <span class="tag">${rotS[r.status]}</span></div>
+   <p class="muted">${new Date(r.data).toLocaleString('pt-BR')} · CPF ${esc(r.cpf_mascarado)}
+   ${r.telefone?`· <a href="https://wa.me/55${String(r.telefone).replace(/\D/g,'')}" target="_blank" rel="noopener">WhatsApp do cliente</a>`:''}
+   ${r.mensagem?`<br>📝 ${esc(r.mensagem)}`:''}</p>
+   ${r.sou_gerente?`<div class="row">
+    <input id="preco-${r.id}" type="number" min="0.01" step="0.01" inputmode="decimal"
+      placeholder="Preço por ${esc(r.unidade)} (ex.: 8,99)" style="flex:1;min-width:150px">
+    <button data-definir-preco="${r.id}">💲 Definir preço e responder</button>
+    <button class="sec" data-indisponivel="${r.id}">🚫 Indisponível</button></div>`
+   :'<p class="muted">⏳ Aguardando o gerente responder.</p>'}
+  </div>`).join('')}
+  ${antigas.map(r=>`<div class="item"><strong>${esc(r.emoji||'')} ${esc(r.produto)}</strong>
+   <span class="tag">${rotS[r.status]||r.status}</span>
+   <span class="muted"> · ${esc(r.cliente)}${r.status==='respondida'?' · '+br(r.preco_resposta)+' / '+esc(r.unidade):''}
+   ${r.resposta?' · 💬 '+esc(r.resposta):''}</span></div>`).join('')}
+ </section>`:'';
+ document.querySelectorAll('[data-definir-preco]').forEach(b=>b.onclick=async()=>{
+  const campo=$('preco-'+b.dataset.definirPreco);
+  const preco=Number(String(campo.value).replace(',','.'));
+  if(!(preco>0)){alert('Digite o preço maior que zero.');campo.focus();return}
+  b.disabled=true;
+  try{const r=await rpc('hortifruti_operator_price_request_respond',
+    {p_id:b.dataset.definirPreco,p_acao:'preco',p_preco:preco,p_resposta:''});
+   alert('✅ Preço definido: '+br(r.preco)+'. Cliente(s) avisado(s) na conta: '+r.respondidas);
+   await carregar();
+  }catch(e){alert(e.message);b.disabled=false}});
+ document.querySelectorAll('[data-indisponivel]').forEach(b=>b.onclick=async()=>{
+  const recado=prompt('Marcar como indisponível? Recado para o cliente (opcional):','Produto indisponível no momento.');
+  if(recado===null)return;
+  b.disabled=true;
+  try{await rpc('hortifruti_operator_price_request_respond',
+    {p_id:b.dataset.indisponivel,p_acao:'indisponivel',p_preco:null,p_resposta:recado||''});
+   await carregar();
+  }catch(e){alert(e.message);b.disabled=false}})}
+let pagConfigCarregada=false;
+async function carregarPagConfig(){if(pagConfigCarregada)return;
+ try{const c=await rpc('hortifruti_pagamento_admin');pagConfigCarregada=true;
+  $('pag-config').hidden=false;$('pag-chave').value=c.pix_chave||'';$('pag-nome').value=c.pix_nome||'';
+  $('pag-cidade').value=c.pix_cidade||'';$('pag-link').value=c.link_pagamento||'';
+  $('pag-instrucoes').value=c.instrucoes||'';$('pag-ativo').checked=!!c.ativo;
+ }catch(e){/* operador comum não vê a configuração do gerente */}}
+$('form-pag').onsubmit=async e=>{e.preventDefault();
+ try{await rpc('hortifruti_pagamento_salvar',{p_ativo:$('pag-ativo').checked,
+   p_pix_chave:$('pag-chave').value.trim(),p_pix_nome:$('pag-nome').value.trim(),
+   p_pix_cidade:$('pag-cidade').value.trim(),p_link_pagamento:$('pag-link').value.trim(),
+   p_instrucoes:$('pag-instrucoes').value.trim()});
+  $('pag-msg').textContent='✅ Pagamento salvo. Faça um pedido de teste e pague R$ 0,01 para conferir se cai na conta certa.';
+ }catch(err){$('pag-msg').textContent=err.message}};
+carregar();setInterval(carregar,8000);
+</script></body></html>

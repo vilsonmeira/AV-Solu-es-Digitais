@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1b5e20"><title>Promoções e Quiz de Preços | HortiFruti</title>
+<style>
+*{box-sizing:border-box}html,body{height:100%}body{margin:0;background:linear-gradient(150deg,#1b5e20,#2e7d32 55%,#43a047);
+font-family:Arial,sans-serif;color:#fff;overflow:hidden}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:2.2vh 3vw 0}
+header h1{margin:0;font-size:clamp(24px,4.5vw,54px);text-shadow:0 3px 12px #0006}
+#relogio{text-align:right;font-weight:800;font-size:clamp(18px,3vw,36px)}
+#relogio small{display:block;font-size:clamp(13px,1.8vw,22px);opacity:.9;text-transform:capitalize}
+main{height:calc(100% - 110px);display:grid;place-items:center;padding:1vh 3vw 4vh}
+#palco{width:100%;max-width:1200px;text-align:center;transition:opacity .45s,transform .45s}
+#palco.trocando{opacity:0;transform:translateY(18px) scale(.985)}
+.emoji{font-size:clamp(90px,22vh,210px);line-height:1.05;filter:drop-shadow(0 14px 18px #0007)}
+.titulo-oferta{display:inline-block;background:#f9a825;color:#3e2723;font-weight:900;border-radius:999px;
+padding:.35em 1em;font-size:clamp(17px,2.6vw,32px);animation:pulsa 1.1s infinite alternate}
+@keyframes pulsa{from{transform:scale(1)}to{transform:scale(1.055)}}
+h2{margin:.08em 0;font-size:clamp(40px,8vw,96px);line-height:1.02;text-shadow:0 4px 16px #0007}
+.desc{font-size:clamp(18px,3vw,34px);opacity:.95;margin:.2em 0}
+.precos{display:flex;justify-content:center;align-items:baseline;gap:3vw;flex-wrap:wrap;margin-top:1vh}
+.de{font-size:clamp(24px,4vw,48px);opacity:.85}.de s{text-decoration-thickness:.12em}
+.por{background:#fff;color:#c62828;border-radius:22px;padding:.08em .35em;font-weight:900;
+font-size:clamp(52px,10vw,124px);box-shadow:0 16px 34px #0008}
+.por small{font-size:.32em;color:#555}
+.off{background:#c62828;border-radius:16px;padding:.25em .6em;font-weight:900;font-size:clamp(22px,4vw,48px)}
+#pontos{position:fixed;left:0;right:0;bottom:18px;display:flex;justify-content:center;gap:9px}
+#pontos i{width:13px;height:13px;border-radius:50%;background:#fff7}#pontos i.on{background:#f9a825;transform:scale(1.35)}
+#barra{position:fixed;top:0;left:0;height:6px;background:#f9a825;width:0}
+#controles{position:fixed;right:14px;bottom:42px;display:flex;gap:8px;opacity:.25;transition:opacity .2s}
+#controles:hover{opacity:1}
+#controles button{border:0;border-radius:10px;padding:11px 14px;background:#0009;color:#fff;font-weight:800;cursor:pointer}
+#placar{position:fixed;left:3vw;top:calc(2.2vh + 64px);background:#0009;border:2px solid #f9a825;border-radius:999px;padding:8px 16px;font-weight:900;font-size:clamp(15px,2.2vw,24px);z-index:5}
+.quiz-badge{display:inline-block;background:#6a1b9a;color:#fff;font-weight:900;border-radius:999px;padding:.35em 1em;font-size:clamp(17px,2.6vw,32px);animation:pulsa 1.1s infinite alternate}
+.quiz-pergunta{margin:.05em 0;font-size:clamp(34px,6.5vw,78px);line-height:1.05;text-shadow:0 4px 16px #0007}
+.quiz-opcoes{display:grid;grid-template-columns:repeat(2,minmax(150px,360px));gap:16px;justify-content:center;margin-top:2vh}
+.quiz-opcoes button{border:4px solid #fff;border-radius:22px;background:#fff;color:#1b5e20;font-weight:900;font-size:clamp(28px,5vw,58px);padding:.35em .5em;cursor:pointer;box-shadow:0 12px 26px #0007}
+.quiz-opcoes button:active{transform:scale(.97)}
+.quiz-opcoes button.certa{background:#2e7d32;color:#fff;border-color:#a5d6a7}
+.quiz-opcoes button.errada{background:#c62828;color:#fff;border-color:#ef9a9a}
+.quiz-opcoes button:disabled{opacity:1;cursor:default}
+.quiz-resultado{font-size:clamp(24px,4vw,48px);font-weight:900;margin-top:2vh;text-shadow:0 3px 12px #0008}
+@media(max-width:560px){.quiz-opcoes{grid-template-columns:1fr 1fr;gap:10px}.emoji{font-size:16vh}}
+#perguntar-btn{position:fixed;left:50%;transform:translateX(-50%);bottom:44px;z-index:6;border:0;border-radius:999px;background:#f9a825;color:#3e2723;font-weight:900;font-size:clamp(18px,2.8vw,30px);padding:14px 28px;cursor:pointer;box-shadow:0 12px 28px #0009;animation:pulsa 1.1s infinite alternate}
+#perguntar-painel{position:fixed;inset:0;z-index:20;background:#000c;display:none;place-items:center;padding:18px}
+#perguntar-painel.aberto{display:grid}
+.perguntar-caixa{background:#fff;color:#1b5e20;border-radius:26px;max-width:760px;width:100%;max-height:92vh;overflow:auto;padding:24px;box-shadow:0 24px 60px #000}
+.perguntar-caixa h3{margin:0 0 6px;font-size:clamp(26px,4vw,42px)}
+.perguntar-caixa p{margin:0 0 16px;font-size:clamp(16px,2.4vw,22px);color:#444}
+.perguntar-linha{display:flex;gap:10px}
+.perguntar-linha input{flex:1;min-width:0;font-size:clamp(20px,3vw,30px);padding:14px 16px;border:3px solid #2e7d32;border-radius:16px}
+.perguntar-linha button{border:0;border-radius:16px;background:#2e7d32;color:#fff;font-weight:900;font-size:clamp(18px,2.6vw,26px);padding:14px 18px;cursor:pointer}
+#perguntar-resultados{margin-top:16px;display:grid;gap:10px}
+#perguntar-resultados button{display:flex;justify-content:space-between;gap:14px;align-items:center;text-align:left;border:2px solid #c8e6c9;background:#f1f8e9;color:#1b5e20;border-radius:16px;padding:14px 16px;font-size:clamp(18px,2.8vw,28px);font-weight:800;cursor:pointer}
+#perguntar-resultados button b{color:#c62828;white-space:nowrap}
+#perguntar-resposta{margin-top:16px;background:#1b5e20;color:#fff;border-radius:18px;padding:18px;font-size:clamp(22px,3.6vw,36px);font-weight:900;text-align:center;display:none}
+#perguntar-fechar{margin-top:16px;width:100%;border:0;border-radius:16px;background:#eee;color:#333;font-weight:900;font-size:20px;padding:14px;cursor:pointer}
+#rodape{position:fixed;left:3vw;bottom:38px;font-size:clamp(14px,2vw,22px);font-weight:700;opacity:.94}
+.vazio{font-size:clamp(28px,5vw,58px);font-weight:800;line-height:1.25}
+@media (max-height:560px){.emoji{font-size:18vh}h2{font-size:11vh}.por{font-size:15vh}}
+</style></head><body>
+<div id="barra"></div>
+<header><h1>🏷️ PROMOÇÕES DE HOJE</h1>
+<div id="relogio"><span id="hora"></span><small id="data"></small></div></header>
+<main><section id="palco" aria-live="polite"><div class="vazio">Carregando ofertas… 🍉</div></section></main>
+<div id="placar">⭐ Quiz: 0 pontos</div>
+<div id="rodape">🍉 HortiFruti · peça também pelo celular na Área do Cliente</div>
+<button id="perguntar-btn">🔎 Perguntar preço</button>
+<div id="perguntar-painel" role="dialog" aria-label="Perguntar preço">
+ <div class="perguntar-caixa">
+  <h3>🔎 Quanto está o preço?</h3>
+  <p>Digite ou fale o nome do produto — exemplo: quiabo, tomate, banana.</p>
+  <div class="perguntar-linha">
+   <input id="perguntar-input" type="search" placeholder="Nome do produto…" autocomplete="off">
+   <button id="perguntar-voz" title="Perguntar por voz">🎤 Falar</button>
+  </div>
+  <div id="perguntar-resultados"></div>
+  <div id="perguntar-resposta"></div>
+  <button id="perguntar-fechar">Fechar e voltar às promoções</button>
+ </div>
+</div>
+<div id="pontos"></div>
+<div id="controles">
+ <button id="anterior" aria-label="Anterior">‹</button>
+ <button id="pausar">⏸️ Pausar</button>
+ <button id="proxima" aria-label="Próxima">›</button>
+ <button id="quiz-toggle">❓ Quiz: ligado</button>
+ <button id="som-toggle">🔇 Som</button>
+ <button id="tela-cheia">⛶ Tela cheia</button>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+'use strict';
+const sb=window.supabase.createClient('https://zeejleodbzmtvtowwhaq.supabase.co','sb_publishable_vMyY7rBOPp2blqEnrkRZJQ_NDuQ1btd');
+const $=id=>document.getElementById(id);
+const br=n=>(Number(n)||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DIAS=['','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado','domingo'];
+const params=new URLSearchParams(location.search);
+const diaPreview=[1,2,3,4,5,6,7].includes(+params.get('dia'))?+params.get('dia'):null;
+const SEGUNDOS=Math.min(30,Math.max(2,+params.get('segundos')||2));
+let promos=[],atual=0,pausado=false,inicioTroca=Date.now(),assinatura='';
+let catalogo=[],modo='promo',promosDesdeQuiz=0,quizAtual=null,quizRespondido=false;
+let quizLigado=params.get('quiz')!=='0',somLigado=false;
+let pontos=+(localStorage.getItem('vitrineQuizPontos')||0),acertos=+(localStorage.getItem('vitrineQuizAcertos')||0),perguntas=+(localStorage.getItem('vitrineQuizPerguntas')||0);
+const QUIZ_A_CADA=3,QUIZ_PERGUNTA_SEG=8,QUIZ_RESPOSTA_SEG=4;
+
+function relogio(){
+ const agora=new Date();
+ $('hora').textContent=agora.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+ $('data').textContent=agora.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long'});
+}
+
+function atualizarPlacar(){$('placar').textContent=`⭐ Quiz: ${pontos} pontos · ${acertos}/${perguntas} acertos`;
+ $('placar').style.display=quizLigado?'':'none';$('quiz-toggle').textContent=quizLigado?'❓ Quiz: ligado':'❓ Quiz: desligado';}
+function falar(txt){if(!somLigado||!window.speechSynthesis)return;speechSynthesis.cancel();
+ const u=new SpeechSynthesisUtterance(txt);u.lang='pt-BR';u.rate=.95;speechSynthesis.speak(u);}
+function embaralhar(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function montarQuiz(){
+ const validos=catalogo.filter(x=>Number(x.preco)>0&&x.nome);
+ if(validos.length<4)return null;
+ const produto=validos[Math.floor(Math.random()*validos.length)];
+ const certo=Number(produto.preco);
+ // alternativas: preços reais de outros produtos cadastrados, preferindo mesma unidade
+ let pool=embaralhar(validos.filter(x=>x.id!==produto.id&&Number(x.preco)!==certo&&x.unidade===produto.unidade));
+ if(pool.length<3)pool=pool.concat(embaralhar(validos.filter(x=>x.id!==produto.id&&Number(x.preco)!==certo&&x.unidade!==produto.unidade)));
+ const precos=[];for(const x of pool){const v=Number(x.preco);if(!precos.includes(v))precos.push(v);if(precos.length===3)break;}
+ if(precos.length<3)return null;
+ return{produto,certo,opcoes:embaralhar([certo,...precos])};
+}
+function mostrarQuiz(){
+ const q=montarQuiz();if(!q){modo='promo';mostrar();return;}
+ quizAtual=q;quizRespondido=false;modo='quiz';inicioTroca=Date.now();
+ const p=q.produto;
+ $('palco').innerHTML=`
+  <div class="quiz-badge">❓ QUIZ DE PREÇOS · valendo 10 pontos</div>
+  <div class="emoji">${esc(p.emoji||'🥬')}</div>
+  <div class="quiz-pergunta">Quanto está o preço<br>${esc(p.nome)}?</div>
+  <p class="desc">Toque na resposta · preço por ${esc(p.unidade||'unidade')}${p.promocao?' · em promoção hoje':''}</p>
+  <div class="quiz-opcoes">${q.opcoes.map(v=>`<button data-preco="${v}">${br(v)}</button>`).join('')}</div>
+  <div class="quiz-resultado" id="quiz-resultado">⏳ Pense rápido…</div>`;
+ $('pontos').innerHTML='';
+ document.querySelectorAll('.quiz-opcoes button').forEach(b=>b.onclick=()=>responderQuiz(Number(b.dataset.preco)));
+ falar(`Quiz de preços. Quanto está o preço: ${p.nome}?`);
+}
+function responderQuiz(escolhido){
+ if(modo!=='quiz'||quizRespondido||!quizAtual)return;
+ quizRespondido=true;modo='resposta';inicioTroca=Date.now();perguntas++;
+ const acertou=escolhido===quizAtual.certo;
+ if(acertou){pontos+=10;acertos++;}
+ localStorage.setItem('vitrineQuizPontos',pontos);localStorage.setItem('vitrineQuizAcertos',acertos);localStorage.setItem('vitrineQuizPerguntas',perguntas);
+ document.querySelectorAll('.quiz-opcoes button').forEach(b=>{
+  const v=Number(b.dataset.preco);b.disabled=true;
+  if(v===quizAtual.certo)b.classList.add('certa');else if(v===escolhido)b.classList.add('errada');});
+ const p=quizAtual.produto;
+ $('quiz-resultado').innerHTML=acertou?`🎉 Acertou! +10 pontos<br>${esc(p.nome)}: ${br(quizAtual.certo)} / ${esc(p.unidade||'unidade')}`
+  :escolhido===null?`⏰ Tempo esgotado!<br>${esc(p.nome)}: ${br(quizAtual.certo)} / ${esc(p.unidade||'unidade')}`
+  :`😅 Quase! O certo é ${br(quizAtual.certo)} / ${esc(p.unidade||'unidade')}`;
+ atualizarPlacar();
+ falar(acertou?`Acertou! ${p.nome}, ${br(quizAtual.certo)}.`:`O preço certo do ${p.nome} é ${br(quizAtual.certo)}.`);
+}
+function voltarPromo(){modo='promo';promosDesdeQuiz=0;mostrar();}
+
+function mostrar(){
+ const palco=$('palco');
+ if(!promos.length){
+  if(quizLigado&&catalogo.filter(x=>Number(x.preco)>0).length>=4){mostrarQuiz();return;}
+  palco.innerHTML=`<div class="emoji">🍉</div><div class="vazio">Hoje não tem promoção cadastrada.<br>
+  <span style="font-size:.55em">Volte amanhã — tem oferta de segunda a domingo!</span></div>`;
+  $('pontos').innerHTML='';return;
+ }
+ atual=((atual%promos.length)+promos.length)%promos.length;
+ const p=promos[atual];
+ palco.classList.add('trocando');
+ setTimeout(()=>{
+  palco.innerHTML=`
+   ${p.titulo?`<div class="titulo-oferta">🔥 ${esc(p.titulo)}</div>`:'<div class="titulo-oferta">🔥 OFERTA DO DIA</div>'}
+   <div class="emoji">${esc(p.emoji||'🥬')}</div>
+   <h2>${esc(p.nome)}</h2>
+   ${p.descricao?`<p class="desc">${esc(p.descricao)}</p>`:''}
+   <div class="precos">
+    ${Number(p.preco_normal)>Number(p.preco_promocional)?`<span class="de">de <s>${br(p.preco_normal)}</s></span>`:''}
+    <span class="por">${br(p.preco_promocional)}<small> / ${esc(p.unidade)}</small></span>
+    ${p.desconto_pct>0?`<span class="off">-${p.desconto_pct}%</span>`:''}
+   </div>
+   <p class="desc">${p.hoje?'Vale hoje':'Vale '+DIAS[p.dia]}${p.fim?' · até '+new Date(p.fim+'T12:00').toLocaleDateString('pt-BR'):''}
+   ${p.disponivel?'':' · consulte disponibilidade'}</p>`;
+  palco.classList.remove('trocando');
+ },220);
+ $('pontos').innerHTML=promos.map((_,i)=>`<i class="${i===atual?'on':''}"></i>`).join('');
+ inicioTroca=Date.now();
+}
+async function carregar(){
+ try{
+  const[{data,error},{data:cat}]=await Promise.all([
+   sb.rpc('hortifruti_promocoes_publicas',{p_dia:diaPreview}),
+   sb.rpc('hortifruti_catalog_public')]);
+  if(error)throw error;
+  if(Array.isArray(cat))catalogo=cat;
+  const nova=JSON.stringify(data);
+  if(nova!==assinatura){
+   const idAtual=promos[atual]?.id;
+   promos=data||[];assinatura=nova;
+   const pos=promos.findIndex(p=>p.id===idAtual);
+   atual=pos>=0?pos:0;if(modo==='promo')mostrar();
+  }
+ }catch(e){
+  if(!promos.length)$('palco').innerHTML='<div class="vazio">Sem conexão agora…<br><span style="font-size:.55em">Tentando de novo sozinho 📶</span></div>';
+ }
+}
+function avancar(passo=1){if(modo!=='promo'){voltarPromo();return;}atual+=passo;promosDesdeQuiz=0;mostrar()}
+$('proxima').onclick=()=>avancar(1);
+$('anterior').onclick=()=>avancar(-1);
+$('pausar').onclick=()=>{pausado=!pausado;$('pausar').textContent=pausado?'▶️ Continuar':'⏸️ Pausar';inicioTroca=Date.now()};
+$('quiz-toggle').onclick=()=>{quizLigado=!quizLigado;atualizarPlacar();if(!quizLigado&&modo!=='promo')voltarPromo();};
+$('som-toggle').onclick=()=>{somLigado=!somLigado;$('som-toggle').textContent=somLigado?'🔊 Som':'🔇 Som';if(somLigado)falar('Som do quiz ligado.');else speechSynthesis?.cancel();};
+$('tela-cheia').onclick=()=>{
+ if(document.fullscreenElement)document.exitFullscreen();
+ else document.documentElement.requestFullscreen?.().catch(()=>{})};
+document.addEventListener('keydown',e=>{
+ if(e.key==='ArrowRight')avancar(1);
+ if(e.key==='ArrowLeft')avancar(-1);
+ if(e.key===' '){e.preventDefault();$('pausar').click()}});
+let toqueX=null;
+addEventListener('touchstart',e=>toqueX=e.touches[0].clientX,{passive:true});
+addEventListener('touchend',e=>{
+ if(toqueX===null)return;const dx=e.changedTouches[0].clientX-toqueX;
+ if(Math.abs(dx)>60)avancar(dx<0?1:-1);toqueX=null},{passive:true});
+
+
+const semAcento=t=>String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function buscarProdutos(termo){
+ const t=semAcento(termo).trim();if(t.length<2)return[];
+ return catalogo.filter(x=>semAcento(x.nome).includes(t))
+  .sort((a,b)=>(semAcento(a.nome).startsWith(t)?0:1)-(semAcento(b.nome).startsWith(t)?0:1)||a.nome.localeCompare(b.nome))
+  .slice(0,8);
+}
+function falarResposta(txt){if(!window.speechSynthesis)return;speechSynthesis.cancel();
+ const u=new SpeechSynthesisUtterance(txt);u.lang='pt-BR';u.rate=.95;speechSynthesis.speak(u);}
+function responderPreco(produto){
+ const caixa=$('perguntar-resposta');caixa.style.display='block';
+ if(Number(produto.preco)>0){
+  caixa.innerHTML=`${esc(produto.emoji||'🥬')} ${esc(produto.nome)}<br>${br(produto.preco)} <small>/ ${esc(produto.unidade||'unidade')}</small>${produto.promocao?'<br>🏷️ Em promoção hoje!':''}`;
+  falarResposta(`O preço do ${produto.nome} é ${br(produto.preco)} por ${produto.unidade||'unidade'}.`);
+ }else{
+  caixa.innerHTML=`${esc(produto.emoji||'🥬')} ${esc(produto.nome)}<br>Sem preço cadastrado — pergunte no caixa.`;
+  falarResposta(`${produto.nome} está sem preço cadastrado. Pergunte no caixa.`);
+ }
+}
+function mostrarBusca(){
+ const termo=$('perguntar-input').value;
+ const achados=buscarProdutos(termo);
+ $('perguntar-resposta').style.display='none';
+ $('perguntar-resultados').innerHTML=termo.trim().length<2?''
+  :achados.length?achados.map(x=>`<button data-id="${x.id}"><span>${esc(x.emoji||'🥬')} ${esc(x.nome)}</span><b>${Number(x.preco)>0?br(x.preco)+' / '+esc(x.unidade||'un'):'sem preço'}</b></button>`).join('')
+  :'<p>Nenhum produto encontrado com esse nome. Tente outra palavra.</p>';
+ document.querySelectorAll('#perguntar-resultados button').forEach(b=>b.onclick=()=>{
+  const prod=catalogo.find(x=>String(x.id)===b.dataset.id);if(prod)responderPreco(prod);});
+ // se achou um só, já responde direto
+ if(achados.length===1)responderPreco(achados[0]);
+}
+let painelAberto=false;
+function abrirPerguntar(){painelAberto=true;$('perguntar-painel').classList.add('aberto');
+ $('perguntar-input').value='';$('perguntar-resultados').innerHTML='';$('perguntar-resposta').style.display='none';
+ setTimeout(()=>$('perguntar-input').focus(),80);}
+function fecharPerguntar(){painelAberto=false;$('perguntar-painel').classList.remove('aberto');inicioTroca=Date.now();}
+$('perguntar-btn').onclick=abrirPerguntar;
+$('perguntar-fechar').onclick=fecharPerguntar;
+$('perguntar-painel').addEventListener('click',e=>{if(e.target.id==='perguntar-painel')fecharPerguntar();});
+$('perguntar-input').addEventListener('input',mostrarBusca);
+$('perguntar-input').addEventListener('keydown',e=>{if(e.key==='Enter'){const a=buscarProdutos(e.target.value);if(a.length)responderPreco(a[0]);}});
+$('perguntar-voz').onclick=()=>{
+ const Rec=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!Rec){$('perguntar-resposta').style.display='block';$('perguntar-resposta').textContent='🎤 Voz não disponível neste aparelho — digite o nome do produto.';return;}
+ const rec=new Rec();rec.lang='pt-BR';rec.interimResults=false;
+ $('perguntar-voz').textContent='🎤 Ouvindo… fale o produto';
+ rec.onresult=e=>{const fala=e.results[0][0].transcript;$('perguntar-input').value=fala;mostrarBusca();
+  const a=buscarProdutos(fala);if(a.length)responderPreco(a[0]);};
+ rec.onerror=()=>{$('perguntar-resposta').style.display='block';$('perguntar-resposta').textContent='Não consegui ouvir. Tente de novo ou digite o produto.';};
+ rec.onend=()=>$('perguntar-voz').textContent='🎤 Falar';
+ try{rec.start();}catch(e){$('perguntar-voz').textContent='🎤 Falar';}
+};
+
+relogio();setInterval(relogio,10000);
+carregar();setInterval(carregar,15000); // tempo real: cadastro novo entra sozinho
+atualizarPlacar();
+setInterval(()=>{
+ const duracao=modo==='quiz'?QUIZ_PERGUNTA_SEG:modo==='resposta'?QUIZ_RESPOSTA_SEG:SEGUNDOS;
+ const pct=pausado||painelAberto?0:Math.min(100,(Date.now()-inicioTroca)/(duracao*1000)*100);
+ $('barra').style.width=pct+'%';
+ if(pausado||painelAberto||Date.now()-inicioTroca<duracao*1000)return;
+ if(modo==='quiz'){responderQuiz(null);return;}
+ if(modo==='resposta'){voltarPromo();return;}
+ if(!promos.length){if(quizLigado)mostrarQuiz();return;}
+ promosDesdeQuiz++;
+ if(quizLigado&&promosDesdeQuiz>=QUIZ_A_CADA&&catalogo.filter(x=>Number(x.preco)>0).length>=4){mostrarQuiz();return;}
+ atual++;mostrar();
+},100);
+</script></body></html>

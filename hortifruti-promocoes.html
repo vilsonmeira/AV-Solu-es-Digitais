@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#2e7d32"><title>Promoções da Semana | HortiFruti</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f7f1;font-family:Arial,sans-serif;color:#243124}
+header{background:#256029;color:#fff;padding:16px}header h1{margin:0;font-size:22px}header p{margin:4px 0 0;opacity:.92}
+main{max-width:860px;margin:auto;padding:14px}.card{background:#fff;border-radius:14px;padding:16px;margin:12px 0;box-shadow:0 3px 14px #173b1814}
+label{display:block;font-weight:700;margin:12px 0 5px}input,select,textarea{width:100%;padding:12px;border:1px solid #cbd8c7;border-radius:9px;font-size:16px}
+button{border:0;border-radius:9px;padding:11px 14px;background:#2e7d32;color:#fff;font-weight:700;cursor:pointer}
+button.sec{background:#e8f5e9;color:#256029}button.perigo{background:#ffebee;color:#9b1c1c}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.muted{color:#637063;font-size:13px;line-height:1.5}
+.dias{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px}
+.dias label{margin:0;border:2px solid #cbd8c7;border-radius:10px;padding:11px;text-align:center;cursor:pointer}
+.dias label:has(input:checked){background:#256029;color:#fff;border-color:#256029}
+.dias input{width:auto}.item{border-top:1px solid #eee;padding:12px 0}
+.tag{display:inline-block;background:#fff3e0;color:#e65100;border-radius:20px;padding:3px 10px;font-size:12px;font-weight:800}
+.tag.off{background:#eee;color:#666}.preco{color:#c62828;font-weight:900;font-size:19px}
+.erro{background:#ffebee;color:#9b1c1c;border-radius:9px;padding:11px}.ok{background:#e8f5e9;color:#256029;border-radius:9px;padding:11px}
+[hidden]{display:none!important}a.btn{display:inline-block;background:#f9a825;color:#3e2723;padding:11px 14px;border-radius:9px;font-weight:800;text-decoration:none}
+</style></head><body>
+<header><h1>🏷️ Promoções de segunda a domingo</h1>
+<p>Cadastre o produto e o dia: aparece na hora na vitrine do tablet e na área do cliente.</p></header>
+<main>
+<section id="login" class="card"><h2>Entrar como gerente</h2>
+<form id="form-login"><label>E-mail</label><input id="email" type="email" required>
+<label>Senha</label><input id="senha" type="password" required>
+<p><button style="width:100%">Entrar</button></p></form><div id="msg"></div></section>
+
+<section id="app" hidden>
+ <div class="card row" style="justify-content:space-between">
+  <strong id="resumo"></strong>
+  <span class="row">
+   <a class="btn" href="hortifruti-vitrine.html" target="_blank" rel="noopener">📺 Abrir vitrine do tablet</a>
+   <button id="sair" class="sec">Sair</button>
+  </span>
+ </div>
+
+ <form id="form-promo" class="card">
+  <h2 id="form-titulo">➕ Nova promoção</h2>
+  <label>Buscar produto</label>
+  <input id="busca-produto" placeholder="Digite banana, tomate, alface...">
+  <label>Produto</label>
+  <select id="produto" required size="6"></select>
+  <p class="muted" id="produto-info"></p>
+
+  <label>Dias da semana</label>
+  <div class="dias" id="dias"></div>
+  <p class="row"><button type="button" class="sec" id="todos-dias">Todos os dias</button>
+  <button type="button" class="sec" id="limpar-dias">Limpar</button></p>
+
+  <div class="row">
+   <div style="flex:1;min-width:150px"><label>Preço promocional (R$)</label>
+   <input id="preco-promo" type="number" min="0.01" step="0.01" inputmode="decimal" required placeholder="Ex.: 4,99"></div>
+   <div style="flex:1;min-width:150px"><label>Preço normal (opcional)</label>
+   <input id="preco-normal" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="Vazio = preço do produto"></div>
+  </div>
+  <p class="muted" id="desconto-info"></p>
+
+  <label>Título na vitrine (opcional)</label>
+  <input id="titulo" maxlength="80" placeholder="Ex.: Oferta da feira!">
+  <label>Descrição (opcional)</label>
+  <input id="descricao" maxlength="200" placeholder="Ex.: enquanto durar o estoque">
+  <div class="row">
+   <div style="flex:1;min-width:150px"><label>Começa em (opcional)</label><input id="inicio" type="date"></div>
+   <div style="flex:1;min-width:150px"><label>Termina em (opcional)</label><input id="fim" type="date"></div>
+   <div style="flex:1;min-width:110px"><label>Ordem na vitrine</label><input id="ordem" type="number" step="1" value="0"></div>
+  </div>
+  <label class="row" style="font-weight:400"><input id="ativo" type="checkbox" checked style="width:auto"> Promoção ativa (aparece para o cliente)</label>
+  <p class="row"><button id="salvar" style="flex:2">Salvar promoção</button>
+  <button type="button" id="cancelar" class="sec" hidden>Cancelar edição</button></p>
+  <div id="form-msg" role="status"></div>
+ </form>
+
+ <section class="card">
+  <h2>📅 Promoções cadastradas</h2>
+  <div class="row" id="filtros"></div>
+  <div id="lista"></div>
+ </section>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+'use strict';
+const sb=window.supabase.createClient('https://zeejleodbzmtvtowwhaq.supabase.co','sb_publishable_vMyY7rBOPp2blqEnrkRZJQ_NDuQ1btd');
+const $=id=>document.getElementById(id);
+const br=n=>(Number(n)||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const DIAS=['','Segunda','Terça','Quarta','Quinta','Sexta','Sábado','Domingo'];
+let catalogo=[],promos=[],editando=null,filtro=0;
+async function rpc(n,a){const{data,error}=await sb.rpc(n,a||{});if(error)throw new Error(error.message);return data}
+function msg(t,erro){$('form-msg').innerHTML=t?`<div class="${erro?'erro':'ok'}">${esc(t)}</div>`:''}
+
+$('dias').innerHTML=DIAS.slice(1).map((d,i)=>
+ `<label><input type="checkbox" value="${i+1}"> ${d}</label>`).join('');
+$('filtros').innerHTML=[0,1,2,3,4,5,6,7].map(d=>
+ `<button class="${d===0?'':'sec'}" data-filtro="${d}">${d===0?'Todos':DIAS[d]}</button>`).join('');
+document.querySelectorAll('[data-filtro]').forEach(b=>b.onclick=()=>{
+ filtro=+b.dataset.filtro;
+ document.querySelectorAll('[data-filtro]').forEach(x=>x.className=+x.dataset.filtro===filtro?'':'sec');
+ renderLista()});
+$('todos-dias').onclick=()=>document.querySelectorAll('#dias input').forEach(i=>i.checked=true);
+$('limpar-dias').onclick=()=>document.querySelectorAll('#dias input').forEach(i=>i.checked=false);
+
+$('form-login').onsubmit=async e=>{e.preventDefault();
+ const{error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('senha').value});
+ if(error){$('msg').innerHTML='<div class="erro">E-mail ou senha incorretos.</div>';return}carregar()};
+$('sair').onclick=async()=>{await sb.auth.signOut();location.reload()};
+
+function renderProdutos(){
+ const busca=norm($('busca-produto').value);
+ const atual=$('produto').value;
+ const lista=catalogo.filter(p=>norm(p.nome).includes(busca)).slice(0,80);
+ $('produto').innerHTML=lista.map(p=>
+  `<option value="${p.id}">${esc(p.emoji||'')} ${esc(p.nome)} — ${Number(p.preco_normal??p.preco)>0?br(p.preco_normal??p.preco)+'/'+esc(p.unidade):'sem preço'}</option>`).join('');
+ if(atual&&lista.some(p=>String(p.id)===atual))$('produto').value=atual;
+ infoProduto()}
+function produtoSel(){return catalogo.find(p=>String(p.id)===$('produto').value)}
+function infoProduto(){
+ const p=produtoSel();
+ $('produto-info').textContent=p?`Preço atual na loja: ${Number(p.preco_normal??p.preco)>0?br(p.preco_normal??p.preco)+' / '+p.unidade:'sem preço — informe o preço normal também'}`:'';
+ const promo=Number($('preco-promo').value),normal=Number($('preco-normal').value)||Number(p?.preco_normal??p?.preco)||0;
+ $('desconto-info').textContent=promo>0&&normal>promo?
+  `Desconto de ${Math.round((1-promo/normal)*100)}% — de ${br(normal)} por ${br(promo)}`:
+  promo>0&&normal>0?'⚠️ Preço promocional não está abaixo do normal.':'';
+}
+for(const id of ['busca-produto'])$(id).addEventListener('input',renderProdutos);
+for(const id of ['produto','preco-promo','preco-normal'])$(id).addEventListener('input',infoProduto);
+
+function limparForm(){
+ editando=null;$('form-promo').reset();$('ativo').checked=true;$('ordem').value=0;
+ $('form-titulo').textContent='➕ Nova promoção';$('cancelar').hidden=true;msg('');infoProduto()}
+$('cancelar').onclick=limparForm;
+
+$('form-promo').onsubmit=async e=>{e.preventDefault();
+ const dias=[...document.querySelectorAll('#dias input:checked')].map(i=>+i.value);
+ if(!$('produto').value)return msg('Escolha o produto.',1);
+ if(!dias.length)return msg('Escolha pelo menos um dia da semana.',1);
+ $('salvar').disabled=true;
+ try{
+  await rpc('hortifruti_promocao_salvar',{
+   p_id:editando,p_produto_id:Number($('produto').value),p_dias:dias,
+   p_preco_promocional:Number($('preco-promo').value),
+   p_preco_normal:$('preco-normal').value?Number($('preco-normal').value):null,
+   p_titulo:$('titulo').value.trim(),p_descricao:$('descricao').value.trim(),
+   p_inicio:$('inicio').value||null,p_fim:$('fim').value||null,
+   p_ativo:$('ativo').checked,p_ordem:Number($('ordem').value)||0});
+  limparForm();await carregar(false);
+  msg('✅ Promoção salva! Já está na vitrine do tablet e na área do cliente (nos dias escolhidos).');
+ }catch(err){msg(err.message,1)}
+ $('salvar').disabled=false};
+
+function renderLista(){
+ const lista=promos.filter(p=>!filtro||p.dias_semana.includes(filtro));
+ $('resumo').textContent=`${promos.filter(p=>p.ativo).length} promoção(ões) ativa(s) · ${promos.length} cadastrada(s)`;
+ $('lista').innerHTML=lista.length?lista.map(p=>{
+  const normal=Number(p.preco_normal??p.preco_produto);
+  return `<div class="item">
+   <div class="row" style="justify-content:space-between">
+    <strong style="font-size:18px">${esc(p.emoji||'')} ${esc(p.nome)}</strong>
+    <span class="tag ${p.ativo?'':'off'}">${p.ativo?'ATIVA':'PAUSADA'}</span></div>
+   <div>${p.dias_semana.map(d=>`<span class="tag">${DIAS[d]}</span>`).join(' ')}</div>
+   <p style="margin:7px 0">${normal>0?`<s class="muted">${br(normal)}</s> `:''}
+    <span class="preco">${br(p.preco_promocional)} / ${esc(p.unidade)}</span>
+    ${p.titulo?` · <strong>${esc(p.titulo)}</strong>`:''}</p>
+   <p class="muted" style="margin:0">${esc(p.descricao||'')}
+    ${p.inicio||p.fim?` · validade: ${p.inicio||'agora'} até ${p.fim||'sem fim'}`:''}</p>
+   <p class="row"><button class="sec" data-editar="${p.id}">✏️ Editar</button>
+    <button class="sec" data-alternar="${p.id}">${p.ativo?'⏸️ Pausar':'▶️ Ativar'}</button>
+    <button class="perigo" data-excluir="${p.id}">Excluir</button></p>
+  </div>`}).join('')
+  :'<p class="muted">Nenhuma promoção neste dia ainda. Cadastre acima 👆</p>';
+ document.querySelectorAll('[data-editar]').forEach(b=>b.onclick=()=>{
+  const p=promos.find(x=>x.id===b.dataset.editar);if(!p)return;
+  editando=p.id;$('busca-produto').value=p.nome;renderProdutos();$('produto').value=String(p.produto_id);
+  document.querySelectorAll('#dias input').forEach(i=>i.checked=p.dias_semana.includes(+i.value));
+  $('preco-promo').value=p.preco_promocional;$('preco-normal').value=p.preco_normal||'';
+  $('titulo').value=p.titulo||'';$('descricao').value=p.descricao||'';
+  $('inicio').value=p.inicio||'';$('fim').value=p.fim||'';
+  $('ativo').checked=p.ativo;$('ordem').value=p.ordem||0;
+  $('form-titulo').textContent='✏️ Editar promoção — '+p.nome;$('cancelar').hidden=false;
+  infoProduto();window.scrollTo({top:0,behavior:'smooth'})});
+ document.querySelectorAll('[data-alternar]').forEach(b=>b.onclick=async()=>{
+  const p=promos.find(x=>x.id===b.dataset.alternar);if(!p)return;
+  try{await rpc('hortifruti_promocao_salvar',{p_id:p.id,p_produto_id:p.produto_id,
+   p_dias:p.dias_semana,p_preco_promocional:p.preco_promocional,p_preco_normal:p.preco_normal,
+   p_titulo:p.titulo,p_descricao:p.descricao,p_inicio:p.inicio,p_fim:p.fim,
+   p_ativo:!p.ativo,p_ordem:p.ordem});await carregar(false)}
+  catch(e){alert(e.message)}});
+ document.querySelectorAll('[data-excluir]').forEach(b=>b.onclick=async()=>{
+  if(!confirm('Excluir esta promoção?'))return;
+  try{await rpc('hortifruti_promocao_excluir',{p_id:b.dataset.excluir});await carregar(false)}
+  catch(e){alert(e.message)}});
+}
+async function carregar(mostrarLogin=true){
+ const{data:{session}}=await sb.auth.getSession();
+ if(!session){if(mostrarLogin){$('login').hidden=false;$('app').hidden=true}return}
+ try{promos=await rpc('hortifruti_promocoes_admin')}
+ catch(e){$('login').hidden=false;$('app').hidden=true;
+  $('msg').innerHTML='<div class="erro">Esta conta não é da equipe do PDV.</div>';return}
+ catalogo=await rpc('hortifruti_catalog_public');
+ $('login').hidden=true;$('app').hidden=false;
+ renderProdutos();renderLista()}
+carregar();
+</script></body></html>
