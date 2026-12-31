@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<rect width="512" height="512" fill="#2f5f8f"/>
+<rect x="51" y="51" width="410" height="410" rx="85" fill="#fff9c4" stroke="#1a237e" stroke-width="16"/>
+<text x="256" y="250" font-family="Arial" font-size="128" font-weight="bold" fill="#d50000" text-anchor="middle">PDV</text>
+<text x="256" y="340" font-family="Arial" font-size="56" font-weight="bold" fill="#1a237e" text-anchor="middle">HORTIFRUTI</text>
+</svg>

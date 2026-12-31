@@ -1,0 +1,17 @@
+{
+  "name": "Hortifruti PDV — AV Soluções Digitais",
+  "short_name": "Hortifruti PDV",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#2f5f8f",
+  "theme_color": "#2f5f8f",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

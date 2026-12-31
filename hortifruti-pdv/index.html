@@ -12,6 +12,10 @@
     <link rel="apple-touch-icon" href="icone-192.svg">
     <title>Hortifruti PDV — Ponto de Venda</title>
     <link rel="stylesheet" href="style.css?v=20261230-frente-caixa2">
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="theme-color" content="#2f5f8f">
+    <link rel="icon" type="image/svg+xml" href="icon.svg">
+    <link rel="apple-touch-icon" href="icon.svg">
     <style>
       .painel-sugestoes{background:#fff;border:1px solid #dcebd7;border-radius:12px;padding:14px;box-shadow:0 2px 8px #00000008}
       .painel-sugestoes[hidden]{display:none}.painel-sugestoes h4{color:#2e7d32;margin-bottom:7px}
@@ -240,5 +244,21 @@ body{background:#2f5f8f!important}
     <script src="modulos/precos.js"></script>
     <script src="modulos/gestao-alertas.js?v=20261230-sem-alerta-estoque"></script>
     <script src="modulos/pedidos-alerta.js?v=20261219-cliente"></script>
-<script src="https://av-solucoes-digitais.vercel.app/avaliacao.js" defer data-app="hortifruti" data-nome="Hortifruti PDV"></script><!-- avaliacao-v1 --><script src="../trocar-senha.js?v=1" defer></script><!-- trocar-senha-v1 --></body>
+<script src="https://av-solucoes-digitais.vercel.app/avaliacao.js" defer data-app="hortifruti" data-nome="Hortifruti PDV"></script><!-- avaliacao-v1 --><script src="../trocar-senha.js?v=1" defer></script><!-- trocar-senha-v1 --><script>
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').then(function (reg) {
+    reg.addEventListener('updatefound', function () {
+      var novo = reg.installing;
+      if (!novo) return;
+      novo.addEventListener('statechange', function () {
+        if (novo.state === 'installed' && navigator.serviceWorker.controller) {
+          if (confirm('🔄 Nova versão do Hortifruti PDV disponível! Atualizar agora?')) location.reload();
+        }
+      });
+    });
+    setInterval(function () { reg.update(); }, 60000);
+  }).catch(function () {});
+}
+</script>
+</body>
 </html>
