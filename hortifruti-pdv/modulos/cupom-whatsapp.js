@@ -61,6 +61,7 @@
       '<label style="display:block;font-size:.85rem;font-weight:600;margin-bottom:4px">WhatsApp do cliente (com DDD)</label>' +
       '<input id="cupom-wa-telefone" inputmode="tel" placeholder="Ex.: 11 99999-9999" style="width:100%;box-sizing:border-box;padding:11px;border:1px solid #cbd8c7;border-radius:8px;font-size:1rem">' +
       '<pre id="cupom-wa-preview" style="white-space:pre-wrap;word-break:break-word;background:#f1f8e9;border:1px solid #c8e6c9;border-radius:8px;padding:10px;font-size:.82rem;max-height:240px;overflow:auto"></pre>' +
+      '<button type="button" id="cupom-baixar-imagem" style="display:block;width:100%;text-align:center;background:#6a1b9a;color:#fff;font-weight:700;font-size:1.05rem;padding:14px;border-radius:10px;border:0;margin-bottom:8px">🖼️ Baixar imagem do cupom (Mecolour/FlashToy)</button>' +
       '<button type="button" id="cupom-imprimir-termica" style="display:block;width:100%;text-align:center;background:#1a237e;color:#fff;font-weight:700;font-size:1.05rem;padding:14px;border-radius:10px;border:0;margin-bottom:8px">🖨️ Imprimir na térmica agora</button>' +
       '<a id="cupom-wa-enviar" href="#" target="_blank" rel="noopener" style="display:block;text-align:center;background:#25d366;color:#fff;font-weight:700;font-size:1.05rem;padding:14px;border-radius:10px;text-decoration:none">💬 Enviar cupom no WhatsApp</a>' +
       '<p id="cupom-wa-aviso" style="font-size:.8rem;color:#b3261e;min-height:1em"></p>' +
@@ -69,6 +70,24 @@
       '</div>';
     document.body.appendChild(m);
     el('cupom-wa-fechar').addEventListener('click', function () { m.style.display = 'none'; });
+    el('cupom-baixar-imagem').addEventListener('click', function () {
+      var texto = montarMensagemCupom(ultimaVenda, ultimaUrlRecibo).replace(/\*/g, '');
+      var linhas = [];
+      texto.split('\n').forEach(function (l) {
+        while (l.length > 32) { linhas.push(l.slice(0, 32)); l = l.slice(32); }
+        linhas.push(l);
+      });
+      var c = document.createElement('canvas');
+      c.width = 384; c.height = Math.max(200, linhas.length * 26 + 40);
+      var x = c.getContext('2d');
+      x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+      x.fillStyle = '#000'; x.font = 'bold 20px monospace';
+      linhas.forEach(function (l, i) { x.fillText(l, 10, 36 + i * 26); });
+      var a = document.createElement('a');
+      a.download = 'cupom-hortifruti.png';
+      a.href = c.toDataURL('image/png');
+      a.click();
+    });
     el('cupom-imprimir-termica').addEventListener('click', function () {
       var texto = montarMensagemCupom(ultimaVenda, ultimaUrlRecibo).replace(/\*/g, '');
       if (window.printarCupom) window.printarCupom(texto);
