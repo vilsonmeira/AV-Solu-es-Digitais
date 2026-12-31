@@ -88,7 +88,7 @@
       linhas.push('', 'Cadastre esta compra no seu CPF:', 'aponte a camera para o QR Code');
       function desenhar(qrImg) {
         var c = document.createElement('canvas');
-        c.width = 384; c.height = linhas.length * 24 + (qrImg ? 250 : 60);
+        c.width = 384; c.height = linhas.length * 24 + (qrImg ? 300 : 60);
         var x = c.getContext('2d');
         x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
         x.fillStyle = '#000'; x.font = 'bold 19px monospace';
