@@ -36,20 +36,23 @@
   };
 
   // ===== Impressora térmica Bluetooth (ESC/POS) =====
-  var btCharacteristic = null;
+  var btCharacteristic = null; var btTodas = [];
   window.conectarImpressoraBluetooth = async function () {
     if (!navigator.bluetooth) { alert('Este navegador não suporta Bluetooth. Use o Chrome no Android ou a impressão pelo navegador.'); return false; }
     try {
       var device = await navigator.bluetooth.requestDevice({
         acceptAllDevices: true,
-        optionalServices: [0x18F0, 0xFF00, '000018f0-0000-1000-8000-00805f9b34fb', '0000ff00-0000-1000-8000-00805f9b34fb']
+        optionalServices: [0x18F0, 0xFF00, 0xFFE0, 0xFFF0, 0xAE30, '000018f0-0000-1000-8000-00805f9b34fb', '0000ff00-0000-1000-8000-00805f9b34fb', '0000ffe0-0000-1000-8000-00805f9b34fb', '0000fff0-0000-1000-8000-00805f9b34fb', '49535343-fe7d-4ae5-8fa9-9fafd205e455', 'e7810a71-73ae-499d-8c15-faa9aef0c3f2']
       });
       var server = await device.gatt.connect();
       var services = await server.getPrimaryServices();
       for (var i = 0; i < services.length && !btCharacteristic; i++) {
         var chars = await services[i].getCharacteristics();
         for (var j = 0; j < chars.length; j++) {
-          if (chars[j].properties.write || chars[j].properties.writeWithoutResponse) { btCharacteristic = chars[j]; break; }
+          if (chars[j].properties.write || chars[j].properties.writeWithoutResponse) {
+            btTodas.push(chars[j]);
+            if (!btCharacteristic) btCharacteristic = chars[j];
+          }
         }
       }
       if (!btCharacteristic) { alert('Impressora conectada, mas não achei o canal de impressão. Tente a impressão pelo navegador.'); return false; }
@@ -66,10 +69,16 @@
     try {
       var limpo = String(texto || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
       var bytes = new TextEncoder().encode('\x1B@' + limpo.trim() + '\n\n\n\x1DV\x00');
-      for (var i = 0; i < bytes.length; i += 180) {
-        var chunk = bytes.slice(i, i + 180);
-        if (btCharacteristic.properties.writeWithoutResponse) await btCharacteristic.writeValueWithoutResponse(chunk);
-        else await btCharacteristic.writeValue(chunk);
+      var alvos = btTodas.length ? btTodas : [btCharacteristic];
+      for (var a = 0; a < alvos.length; a++) {
+        try {
+          for (var i = 0; i < bytes.length; i += 100) {
+            var chunk = bytes.slice(i, i + 100);
+            if (alvos[a].properties.writeWithoutResponse) await alvos[a].writeValueWithoutResponse(chunk);
+            else await alvos[a].writeValue(chunk);
+            await new Promise(function (r) { setTimeout(r, 30); });
+          }
+        } catch (e2) {}
       }
       return true;
     } catch (e) {
