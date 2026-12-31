@@ -113,7 +113,7 @@ async function sincronizarNuvem(){
       salvarDados('produtos',produtos); renderProdutos(); window.HortiGestao?.atualizarBanner();
     }
     const {data:vendas}=await sb.from('hortifruti_sales').select('*,hortifruti_sale_items(*)').order('created_at',{ascending:false}).limit(200);
-    if(vendas) { historicoVendas=vendas.map(v=>({id:v.id,numero:v.numero,data:v.created_at,total:Number(v.total),subtotal:Number(v.subtotal),desconto:Number(v.desconto),formaPagamento:v.forma_pagamento,itens:(v.hortifruti_sale_items||[]).map(i=>({produtoId:i.product_id,nome:i.nome,quantidade:Number(i.quantidade),preco:Number(i.preco)}))})); salvarDados('historicoVendas',historicoVendas); }
+    if(vendas) { historicoVendas=vendas.map(v=>({id:v.id,numero:v.numero,data:v.created_at,total:Number(v.total),subtotal:Number(v.subtotal),desconto:Number(v.desconto),formaPagamento:v.forma_pagamento,cupomTexto:v.cupom_texto||'',cancelada:!!v.cancelada,itens:(v.hortifruti_sale_items||[]).map(i=>({produtoId:i.product_id,nome:i.nome,quantidade:Number(i.quantidade),preco:Number(i.preco)}))})); salvarDados('historicoVendas',historicoVendas); }
     nuvemPronta=true;
     // envia vendas pendentes feitas offline
     const pendentes=carregarDados('vendasPendentesNuvem',[]);
@@ -444,7 +444,7 @@ document.getElementById('btn-finalizar').addEventListener('click', async () => {
         // Falta de estoque não é erro: a função aceita saldo negativo.
         const pend=carregarDados('vendasPendentesNuvem',[]);pend.push(payload);salvarDados('vendasPendentesNuvem',pend);
         alert('⚠️ Sem conexão com a nuvem: venda salva neste aparelho como PENDENTE e será sincronizada ao reconectar.');
-      }else if(reg){ venda.id=reg.sale_id; venda.numero=reg.numero;
+      }else if(reg){ venda.id=reg.sale_id; venda.numero=reg.numero; sbNuvem.from('hortifruti_sales').update({cupom_texto:venda.cupomTexto}).eq('id',reg.sale_id).then(()=>{},()=>{});
         agrupado.forEach((qtd,pid)=>{const p=produtos.find(x=>String(x.id)===pid);if(p)p.estoque=Number(p.estoque||0)-qtd;});
       }
     }

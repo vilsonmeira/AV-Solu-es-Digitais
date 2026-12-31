@@ -338,9 +338,42 @@
         }
 
         // ===== REIMPRIMIR CUPOM =====
+        function montarCupom(v) {
+            const linhas = ['HORTIFRUTI JARDIM CELESTE', 'Cupom Nº ' + (v.numero || v.id), new Date(v.data).toLocaleString('pt-BR'), '--------------------------------'];
+            (v.itens || []).forEach(i => linhas.push(i.nome + '  ' + i.quantidade + ' x R$ ' + Number(i.preco).toFixed(2) + ' = R$ ' + (i.quantidade * i.preco).toFixed(2)));
+            linhas.push('--------------------------------', 'Subtotal: R$ ' + Number(v.subtotal).toFixed(2), 'Desconto: R$ ' + Number(v.desconto).toFixed(2), 'TOTAL: R$ ' + Number(v.total).toFixed(2), 'Pagamento: ' + v.formaPagamento, v.cancelada ? '*** VENDA CANCELADA ***' : 'Obrigado! Volte sempre!');
+            return linhas.join('\n');
+        }
+        function senhaGerenteOK() {
+            const h = s => { let x = 0; for (let i = 0; i < s.length; i++) x = (x * 31 + s.charCodeAt(i)) >>> 0; return String(x); };
+            let salva = localStorage.getItem('senhaGerenteHash') || localStorage.getItem('senhaFiscalHash');
+            if (!salva) {
+                const nova = prompt('🔐 Primeira vez: crie a senha do gerente (só ele exclui venda):');
+                if (!nova) return false;
+                if (nova !== prompt('Repita a senha do gerente:')) { alert('Senhas não conferem.'); return false; }
+                localStorage.setItem('senhaGerenteHash', h(nova)); return true;
+            }
+            const dig = prompt('🔐 Senha do gerente para excluir esta venda:');
+            if (dig === null) return false;
+            if (h(dig) !== salva) { alert('❌ Senha do gerente incorreta. Exclusão bloqueada.'); return false; }
+            return true;
+        }
+        async function excluirVenda(id) {
+            const v = historicoVendas.find(x => Number(x.id) === Number(id));
+            if (!v) return;
+            if (!senhaGerenteOK()) return;
+            const motivo = prompt('Motivo da exclusão (ex.: cliente não conseguiu pagar / erro de fechamento):');
+            if (motivo === null) return;
+            if (!confirm('Excluir a venda de R$ ' + Number(v.total).toFixed(2) + '? Ela sai dos totais e fica marcada como cancelada.')) return;
+            const sb = window.pdvAuth?.supabase;
+            if (sb) { const { error } = await sb.from('hortifruti_sales').update({ cancelada: true, motivo_cancelamento: motivo }).eq('id', v.id); if (error) return alert('Erro ao excluir na nuvem: ' + error.message); }
+            v.cancelada = true; salvarTudo(); carregarVG(); carregarVendas();
+            alert('✅ Venda excluída dos totais (cupom guardado como cancelado).');
+        }
         function reimprimir(id) {
             const v = historicoVendas.find(x => Number(x.id) === Number(id));
-            if (!v || !v.cupomTexto) return alert('Cupom não disponível!');
+            if (!v) return alert('Venda não encontrada!');
+            if (!v.cupomTexto) v.cupomTexto = montarCupom(v);
             const janela = window.open('', '_blank', 'width=320,height=600');
             if (!janela) return alert('Permita pop-ups para reimprimir o cupom.');
             const pre = janela.document.createElement('pre');
@@ -423,16 +456,16 @@
         function carregarVG() {
             document.getElementById('data-atualizacao').textContent = new Date().toLocaleString('pt-BR');
             const hoje = new Date();
-            const vHoje = historicoVendas.filter(v => mesmaData(new Date(v.data), hoje)).reduce((s, v) => s + v.total, 0);
+            const vHoje = historicoVendas.filter(v => !v.cancelada && mesmaData(new Date(v.data), hoje)).reduce((s, v) => s + v.total, 0);
             const mes = hoje.getMonth();
-            const vMes = historicoVendas.filter(v => new Date(v.data).getMonth() === mes).reduce((s, v) => s + v.total, 0);
+            const vMes = historicoVendas.filter(v => !v.cancelada && new Date(v.data).getMonth() === mes).reduce((s, v) => s + v.total, 0);
             const baixo = produtos.filter(p => (p.estoque || 0) < (p.minimo || 5)).length;
             document.getElementById('vendas-hoje').textContent = `R$ ${vHoje.toFixed(2)}`;
             document.getElementById('total-prod').textContent = produtos.length;
             document.getElementById('estoque-baixo').textContent = baixo;
             document.getElementById('vendas-mes').textContent = `R$ ${vMes.toFixed(2)}`;
             const ult = historicoVendas.slice(-5).reverse();
-            document.getElementById('lista-mov').innerHTML = ult.length ? ult.map(v => `<tr><td>${new Date(v.data).toLocaleString('pt-BR')}</td><td>${v.itens.length}</td><td>R$ ${v.total.toFixed(2)}</td><td>${escapeHTML(v.formaPagamento)}</td><td><button class="btn-tabela btn-primario" onclick="reimprimir(${Number(v.id)})">🖨️</button></td></tr>`).join('') : '<tr><td colspan="5" style="text-align:center;color:#999;">Sem dados</td></tr>';
+            document.getElementById('lista-mov').innerHTML = ult.length ? ult.map(v => `<tr><td>${new Date(v.data).toLocaleString('pt-BR')}</td><td>${v.itens.length}</td><td>R$ ${v.total.toFixed(2)}</td><td>${escapeHTML(v.formaPagamento)}</td><td><button class="btn-tabela btn-primario" onclick="reimprimir(${Number(v.id)})">🖨️</button><button class="btn-tabela btn-perigo" onclick="excluirVenda(${Number(v.id)})">🗑️</button></td></tr>`).join('') : '<tr><td colspan="5" style="text-align:center;color:#999;">Sem dados</td></tr>';
         }
 
         // ===== PRODUTOS =====
@@ -573,7 +606,7 @@
             document.getElementById('fd-cart').textContent = `R$ ${totais.cartao.toFixed(2)}`;
             document.getElementById('fd-cred').textContent = `R$ ${totais.crediario.toFixed(2)}`;
             document.getElementById('fd-total').textContent = `R$ ${totalDia.toFixed(2)}`;
-            document.getElementById('fd-vendas').innerHTML = vendasDia.length ? vendasDia.map(v => `<tr><td>${new Date(v.data).toLocaleTimeString('pt-BR')}</td><td>${v.itens.length}</td><td>R$ ${v.subtotal.toFixed(2)}</td><td>R$ ${v.desconto.toFixed(2)}</td><td>R$ ${v.total.toFixed(2)}</td><td>${escapeHTML(v.formaPagamento)}</td><td><button class="btn-tabela btn-primario" onclick="reimprimir(${Number(v.id)})">🖨️</button></td></tr>`).join('') : '<tr><td colspan="7" style="text-align:center;color:#999;">Sem vendas neste dia</td></tr>';
+            document.getElementById('fd-vendas').innerHTML = vendasDia.length ? vendasDia.map(v => `<tr><td>${new Date(v.data).toLocaleTimeString('pt-BR')}</td><td>${v.itens.length}</td><td>R$ ${v.subtotal.toFixed(2)}</td><td>R$ ${v.desconto.toFixed(2)}</td><td>R$ ${v.total.toFixed(2)}</td><td>${escapeHTML(v.formaPagamento)}</td><td><button class="btn-tabela btn-primario" onclick="reimprimir(${Number(v.id)})">🖨️</button><button class="btn-tabela btn-perigo" onclick="excluirVenda(${Number(v.id)})">🗑️</button></td></tr>`).join('') : '<tr><td colspan="7" style="text-align:center;color:#999;">Sem vendas neste dia</td></tr>';
             document.getElementById('fech-det').classList.add('visivel');
         }
 
@@ -584,7 +617,7 @@
                 const f = new Date(filtroData + 'T00:00:00');
                 lista = historicoVendas.filter(v => mesmaData(new Date(v.data), f));
             }
-            document.getElementById('tab-vendas').innerHTML = lista.length ? lista.map((v, idx) => `<tr><td>${idx + 1}</td><td>${new Date(v.data).toLocaleString('pt-BR')}</td><td>${v.itens.length}</td><td>R$ ${v.subtotal.toFixed(2)}</td><td>R$ ${v.desconto.toFixed(2)}</td><td>R$ ${v.total.toFixed(2)}</td><td>${escapeHTML(v.formaPagamento)}</td><td><button class="btn-tabela btn-primario" onclick="reimprimir(${Number(v.id)})">🖨️</button></td></tr>`).join('') : '<tr><td colspan="8" style="text-align:center;color:#999;">Sem vendas</td></tr>';
+            document.getElementById('tab-vendas').innerHTML = lista.length ? lista.map((v, idx) => `<tr><td>${idx + 1}</td><td>${new Date(v.data).toLocaleString('pt-BR')}</td><td>${v.itens.length}</td><td>R$ ${v.subtotal.toFixed(2)}</td><td>R$ ${v.desconto.toFixed(2)}</td><td>R$ ${v.total.toFixed(2)}</td><td>${escapeHTML(v.formaPagamento)}</td><td><button class="btn-tabela btn-primario" onclick="reimprimir(${Number(v.id)})">🖨️</button><button class="btn-tabela btn-perigo" onclick="excluirVenda(${Number(v.id)})">🗑️</button></td></tr>`).join('') : '<tr><td colspan="8" style="text-align:center;color:#999;">Sem vendas</td></tr>';
         }
         function filtrarVendas() {
             const d = document.getElementById('filtro-data').value;
