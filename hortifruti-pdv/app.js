@@ -410,7 +410,7 @@ document.getElementById('btn-finalizar').addEventListener('click', async () => {
     }
 
     const destinoCupom = window.destinoCupomPDV?.() || 'whatsapp';
-    const janelaCupom = (destinoCupom !== 'whatsapp' && typeof window.abrirJanelaCupom === 'function') ? window.abrirJanelaCupom() : null;
+    const janelaCupom = null; // impressão por iframe/Bluetooth, sem janela em branco
     try { await window.prepararComprovanteAntesFinalizar?.(); } catch (e) { if (janelaCupom && !janelaCupom.closed) janelaCupom.close(); return alert(e.message || 'Não foi possível preparar o comprovante online.'); }
 
     const vendasAntes = JSON.stringify(historicoVendas);

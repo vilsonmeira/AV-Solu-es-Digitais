@@ -6,11 +6,7 @@
    Altura automática conforme o conteúdo. */
 (function () {
   'use strict';
-  window.abrirJanelaCupom = function () {
-    const janela = window.open('', '_blank', 'width=420,height=700');
-    if (!janela) alert('O navegador bloqueou a impressão. Permita pop-ups para este site e tente novamente.');
-    return janela;
-  };
+  window.abrirJanelaCupom = function () { return null; };
 
   window.printarCupom = function (texto, janelaExistente) {
     const largura = localStorage.getItem('larguraRecibo') === '58' ? 58 : 80;
