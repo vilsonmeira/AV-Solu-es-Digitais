@@ -1,28 +1,53 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Player de Músicas AV</title><style>body{margin:0;font-family:system-ui;background:#0b1e3a;color:#fff;padding:16px;text-align:center}
-h1{color:#7ee2a0}input{width:min(640px,92%);padding:14px;border-radius:99px;border:0;font-size:16px}
-button{background:#e62117;color:#fff;border:0;border-radius:99px;padding:14px 20px;font-weight:900;font-size:15px;margin:6px}
-button.alt{background:#22c55e;color:#062b14}#player{width:min(860px,100%);aspect-ratio:16/9;border:0;border-radius:16px;background:#000;margin-top:12px}
-.card{max-width:860px;margin:14px auto;background:#12294d;border-radius:16px;padding:16px;text-align:left}li{margin:8px 0;cursor:pointer}</style></head><body>
-<h1>🎵 Player de Músicas AV</h1><p>Busque a música, toque aqui e o som sai na caixinha Bluetooth pareada com o celular.</p>
+<title>Player de Músicas AV</title><script src="https://www.youtube.com/iframe_api"></script>
+<style>body{margin:0;font-family:system-ui;background:#0b1e3a;color:#fff;padding:16px;text-align:center;transition:background .5s}
+body.festa{background:linear-gradient(135deg,#3b0764,#831843,#713f12)}h1{color:#7ee2a0}
+input{width:min(640px,92%);padding:14px;border-radius:99px;border:0;font-size:16px}
+button{background:#e62117;color:#fff;border:0;border-radius:99px;padding:13px 18px;font-weight:900;font-size:15px;margin:5px}
+button.alt{background:#22c55e;color:#062b14}button.ctl{background:#1e3a5f;font-size:20px;padding:12px 20px}button.on{background:#f5b52f;color:#3a2a00}
+#player{width:min(860px,100%);aspect-ratio:16/9;border:0;border-radius:16px;background:#000;margin-top:10px}
+.card{max-width:860px;margin:14px auto;background:#12294dcc;border-radius:16px;padding:16px;text-align:left}
+li{margin:9px 0}.tocando{color:#7ee2a0;font-weight:900}.mini{padding:5px 11px;font-size:13px}</style></head><body>
+<h1>🎵 Player de Músicas AV</h1><p>Busque, monte a fila e o som sai na caixinha Bluetooth pareada com o celular.</p>
 <input id="q" placeholder="Nome da música ou cole o link do YouTube"><br>
-<button id="buscar">🔎 BUSCAR NO YOUTUBE</button><button id="tocar" class="alt">▶️ TOCAR LINK COLADO</button>
-<iframe id="player" allow="autoplay; encrypted-media" allowfullscreen></iframe>
-<div class="card"><h3>🔊 Parear a caixinha de som</h3><ol>
-<li>Ligue a caixinha e deixe em modo de pareamento (segure o botão Bluetooth).</li>
-<li>No celular: Configurações → Bluetooth → toque no nome da caixinha.</li>
-<li>Com ela conectada, qualquer música desta página toca nela automaticamente.</li></ol>
-<p>O pareamento é feito pelo celular — o navegador não conecta Bluetooth de áudio direto, mas depois de pareado o som vai pra caixinha.</p></div>
-<div class="card"><h3>🎶 Minhas músicas salvas</h3><ul id="lista"></ul></div>
+<button id="buscar">🔎 BUSCAR NO YOUTUBE</button><button id="tocar" class="alt">▶️ TOCAR LINK</button><button id="filaBtn" class="alt">➕ ADICIONAR À FILA</button><button id="voz">🎤 FALAR</button>
+<div id="player"></div>
+<div><button class="ctl" id="ant">⏮️</button><button class="ctl" id="prox">⏭️</button>
+<button class="ctl" id="repetir">🔁</button><button class="ctl" id="aleatorio">🔀</button><button class="ctl" id="festa">🎉 FESTA</button></div>
+<p id="agora"></p>
+<div class="card"><h3>🎶 Fila de músicas</h3><ul id="lista"></ul></div>
+<div class="card"><h3>🔊 Parear a caixinha</h3><ol><li>Ligue a caixinha em modo pareamento.</li>
+<li>Celular: Configurações → Bluetooth → nome da caixinha.</li><li>Conectada, tudo aqui toca nela.</li></ol></div>
 <script>
-const q=document.getElementById('q'),pl=document.getElementById('player');
+let yt=null,fila=JSON.parse(localStorage.getItem('player_fila')||'[]'),atual=-1,repetir=false,aleatorio=false;
+const q=document.getElementById('q');
+function onYouTubeIframeAPIReady(){yt=new YT.Player('player',{events:{onStateChange:e=>{if(e.data===YT.PlayerState.ENDED)proxima()}}})}
 function idDe(t){const m=t.match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/);return m?m[1]:(/^[\w-]{11}$/.test(t.trim())?t.trim():null)}
-function tocar(id,titulo){pl.src='https://www.youtube.com/embed/'+id+'?autoplay=1&rel=0';
- let s=JSON.parse(localStorage.getItem('player_av')||'[]');if(!s.find(x=>x.id===id)){s.unshift({id,titulo:titulo||id});localStorage.setItem('player_av',JSON.stringify(s.slice(0,30)));render()}}
-function render(){const s=JSON.parse(localStorage.getItem('player_av')||'[]');document.getElementById('lista').innerHTML=s.length?s.map(x=>'<li data-id="'+x.id+'">▶️ '+x.titulo+'</li>').join(''):'<li>Nenhuma ainda. Cole um link e toque.</li>';
- document.querySelectorAll('#lista li[data-id]').forEach(li=>li.onclick=()=>tocar(li.dataset.id,li.textContent.slice(3)))}
-document.getElementById('buscar').onclick=()=>{const id=idDe(q.value);if(id)return tocar(id,q.value);
+function salvar(){localStorage.setItem('player_fila',JSON.stringify(fila))}
+function render(){document.getElementById('lista').innerHTML=fila.length?fila.map((x,i)=>
+ '<li class="'+(i===atual?'tocando':'')+'">'+(i===atual?'▶️ ':'')+x.titulo+
+ ' <button class="mini alt" data-play="'+i+'">Tocar</button> <button class="mini" data-del="'+i+'">✕</button></li>').join(''):'<li>Fila vazia. Cole um link e adicione.</li>';
+ document.querySelectorAll('[data-play]').forEach(b=>b.onclick=()=>tocarIdx(+b.dataset.play));
+ document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{fila.splice(+b.dataset.del,1);salvar();render()})}
+function tocarIdx(i){if(i<0||i>=fila.length)return;atual=i;const x=fila[i];
+ document.getElementById('agora').textContent='🎵 Tocando: '+x.titulo;
+ if(yt&&yt.loadVideoById)yt.loadVideoById(x.id);render()}
+function proxima(){if(repetir)return tocarIdx(atual);
+ if(aleatorio&&fila.length>1){let n;do{n=Math.floor(Math.random()*fila.length)}while(n===atual);return tocarIdx(n)}
+ tocarIdx(atual+1<fila.length?atual+1:0)}
+function adicionar(tocarAgora){const id=idDe(q.value);if(!id){alert('Cole o link completo do vídeo do YouTube.');return}
+ fila.push({id,titulo:q.value.slice(0,70)});salvar();render();if(tocarAgora)tocarIdx(fila.length-1);q.value=''}
+document.getElementById('tocar').onclick=()=>adicionar(true);
+document.getElementById('filaBtn').onclick=()=>adicionar(false);
+document.getElementById('buscar').onclick=()=>{const id=idDe(q.value);if(id)return adicionar(true);
  window.open('https://www.youtube.com/results?search_query='+encodeURIComponent(q.value),'_blank')};
-document.getElementById('tocar').onclick=()=>{const id=idDe(q.value);if(id)tocar(id,q.value);else alert('Cole o link completo do vídeo do YouTube.')};
+document.getElementById('prox').onclick=proxima;
+document.getElementById('ant').onclick=()=>tocarIdx(atual>0?atual-1:fila.length-1);
+document.getElementById('repetir').onclick=e=>{repetir=!repetir;e.target.classList.toggle('on',repetir)};
+document.getElementById('aleatorio').onclick=e=>{aleatorio=!aleatorio;e.target.classList.toggle('on',aleatorio)};
+document.getElementById('festa').onclick=e=>{document.body.classList.toggle('festa');e.target.classList.toggle('on')};
+document.getElementById('voz').onclick=()=>{const R=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!R){alert('Seu navegador não tem reconhecimento de voz.');return}
+ const r=new R();r.lang='pt-BR';r.onresult=e=>{q.value=e.results[0][0].transcript;document.getElementById('buscar').click()};r.start()};
 q.addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('buscar').click()});render();
 </script></body></html>
