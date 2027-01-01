@@ -15,6 +15,9 @@ li{margin:9px 0}.tocando{color:#7ee2a0;font-weight:900}.mini{padding:5px 11px;fo
 <div><button class="ctl" id="ant">⏮️</button><button class="ctl" id="prox">⏭️</button>
 <button class="ctl" id="repetir">🔁</button><button class="ctl" id="aleatorio">🔀</button><button class="ctl" id="festa">🎉 FESTA</button></div>
 <p id="agora"></p>
+<div class="card"><h3>🔎 Resultados da busca</h3><ul id="resultados"><li>Salve sua chave abaixo e busque pelo nome.</li></ul></div>
+<div class="card"><h3>🔑 Chave da API do YouTube</h3><input id="chave" placeholder="Cole sua chave aqui (fica só neste aparelho)" style="width:92%">
+<button class="alt" id="salvarChave">SALVAR CHAVE</button><p id="chaveStatus"></p></div>
 <div class="card"><h3>🎶 Fila de músicas</h3><ul id="lista"></ul></div>
 <div class="card"><h3>🔊 Parear a caixinha</h3><ol><li>Ligue a caixinha em modo pareamento.</li>
 <li>Celular: Configurações → Bluetooth → nome da caixinha.</li><li>Conectada, tudo aqui toca nela.</li></ol></div>
@@ -39,7 +42,20 @@ function adicionar(tocarAgora){const id=idDe(q.value);if(!id){alert('Cole o link
  fila.push({id,titulo:q.value.slice(0,70)});salvar();render();if(tocarAgora)tocarIdx(fila.length-1);q.value=''}
 document.getElementById('tocar').onclick=()=>adicionar(true);
 document.getElementById('filaBtn').onclick=()=>adicionar(false);
-document.getElementById('buscar').onclick=()=>{const id=idDe(q.value);if(id)return adicionar(true);
+document.getElementById('salvarChave').onclick=()=>{localStorage.setItem('yt_chave',document.getElementById('chave').value.trim());
+ document.getElementById('chaveStatus').textContent='✅ Chave salva neste aparelho. Agora busque pelo nome da música.'};
+if(localStorage.getItem('yt_chave'))document.getElementById('chaveStatus').textContent='✅ Chave já salva neste aparelho.';
+async function buscarApi(termo){const chave=localStorage.getItem('yt_chave');if(!chave)return false;
+ const r=await fetch('https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=10&q='+encodeURIComponent(termo)+'&key='+chave);
+ const d=await r.json();if(!d.items)return false;
+ document.getElementById('resultados').innerHTML=d.items.map(v=>'<li><img src="'+v.snippet.thumbnails.default.url+'" style="vertical-align:middle;border-radius:8px"> '+v.snippet.title+
+ ' <button class="mini alt" data-res="'+v.id.videoId+'" data-tit="'+v.snippet.title.replace(/"/g,'')+'">▶️ Tocar</button>'+
+ ' <button class="mini" data-resfila="'+v.id.videoId+'" data-tit="'+v.snippet.title.replace(/"/g,'')+'">➕ Fila</button></li>').join('');
+ document.querySelectorAll('[data-res]').forEach(b=>b.onclick=()=>{fila.push({id:b.dataset.res,titulo:b.dataset.tit});salvar();render();tocarIdx(fila.length-1)});
+ document.querySelectorAll('[data-resfila]').forEach(b=>b.onclick=()=>{fila.push({id:b.dataset.resfila,titulo:b.dataset.tit});salvar();render()});
+ return true}
+document.getElementById('buscar').onclick=async()=>{const id=idDe(q.value);if(id)return adicionar(true);
+ if(await buscarApi(q.value).catch(()=>false))return;
  window.open('https://www.youtube.com/results?search_query='+encodeURIComponent(q.value),'_blank')};
 document.getElementById('prox').onclick=proxima;
 document.getElementById('ant').onclick=()=>tocarIdx(atual>0?atual-1:fila.length-1);
