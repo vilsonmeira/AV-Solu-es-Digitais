@@ -1,0 +1,34 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Campainha Inteligente AV</title><style>body{margin:0;font-family:system-ui;background:#0b1e3a;color:#fff;text-align:center;padding:18px}
+h1{color:#7ee2a0}.card{max-width:640px;margin:14px auto;background:#12294d;border-radius:18px;padding:18px;text-align:left}
+button{background:#22c55e;color:#062b14;border:0;border-radius:99px;padding:14px 20px;font-weight:900;font-size:16px;margin:4px}
+code{background:#0008;padding:3px 8px;border-radius:8px;word-break:break-all}#bell{font-size:90px}#status{font-weight:800;color:#ffe477}
+li{margin:6px 0}a{color:#7ee2a0}</style></head><body>
+<h1>🔔 Campainha Inteligente AV</h1><div id="bell">🔔</div><p id="status">Ative os avisos para receber no celular.</p>
+<button id="ativar">🔔 ATIVAR AVISOS NESTE CELULAR</button><button id="teste">🧪 TESTAR TOQUE</button>
+<div class="card"><h3>Seu código da campainha</h3><p><code id="topic"></code></p>
+<p>Coloque esse código no programa do ESP32 (linha <code>TOPICO</code>). Só quem tem o código toca sua campainha.</p>
+<p><a href="campainha-esp32.ino" download>⬇️ Baixar programa do ESP32 (.ino)</a></p></div>
+<div class="card"><h3>Últimos toques</h3><ul id="hist"><li>Nenhum toque ainda.</li></ul></div>
+<div class="card"><h3>Montagem</h3><ol>
+<li>ESP32 + botão de campainha no pino <b>GPIO 13</b> e GND (usa resistor interno).</li>
+<li>Alimente o ESP32 com fonte USB 5V perto da porta.</li>
+<li>No programa, troque o nome e a senha do seu Wi-Fi 2,4 GHz e o código acima.</li>
+<li>Envie pelo Arduino IDE. Apertou o botão → este celular toca e vibra, em qualquer lugar com internet.</li></ol>
+<p>⚠️ Nunca ligue o ESP32 direto nos 127V. Use fonte USB 5V.</p></div>
+<script>
+let topic=localStorage.getItem('campainha_topic');if(!topic){topic='av-campainha-'+Math.random().toString(36).slice(2,10);localStorage.setItem('campainha_topic',topic)}
+document.getElementById('topic').textContent=topic;
+function tocar(msg){document.getElementById('bell').textContent='🛎️';document.getElementById('status').textContent='🔔 '+(msg||'Alguém tocou a campainha!')+' — '+new Date().toLocaleTimeString('pt-BR');
+ navigator.vibrate&&navigator.vibrate([300,150,300,150,600]);
+ try{const ctx=new(window.AudioContext||window.webkitAudioContext)();[880,659,880,659].forEach((f,i)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=f;o.connect(g);g.connect(ctx.destination);g.gain.value=.25;o.start(ctx.currentTime+i*.35);o.stop(ctx.currentTime+i*.35+.3)})}catch(e){}
+ if(Notification&&Notification.permission==='granted')new Notification('🔔 Campainha AV',{body:msg||'Alguém está na porta!'});
+ const li=document.createElement('li');li.textContent=new Date().toLocaleString('pt-BR')+' — '+(msg||'Toque na porta');
+ const hist=document.getElementById('hist');if(hist.firstChild&&hist.firstChild.textContent.startsWith('Nenhum'))hist.innerHTML='';hist.prepend(li);
+ setTimeout(()=>document.getElementById('bell').textContent='🔔',4000)}
+document.getElementById('teste').onclick=()=>tocar('Teste de toque');
+document.getElementById('ativar').onclick=async()=>{if(Notification)await Notification.requestPermission();
+ const es=new EventSource('https://ntfy.sh/'+topic+'/sse');es.onmessage=e=>{try{const d=JSON.parse(e.data);if(d.event==='message')tocar(d.message)}catch(_){}};
+ es.onopen=()=>document.getElementById('status').textContent='✅ Avisos ativos. Pode fechar a tela? Mantenha esta página aberta ou instale o app ntfy com o mesmo código.';
+ document.getElementById('status').textContent='Conectando…'};
+</script></body></html>
