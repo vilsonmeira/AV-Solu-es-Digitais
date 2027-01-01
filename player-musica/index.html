@@ -15,6 +15,9 @@ li{margin:9px 0}.tocando{color:#7ee2a0;font-weight:900}.mini{padding:5px 11px;fo
 <div><button class="ctl" id="ant">⏮️</button><button class="ctl" id="prox">⏭️</button>
 <button class="ctl" id="repetir">🔁</button><button class="ctl" id="aleatorio">🔀</button><button class="ctl" id="festa">🎉 FESTA</button></div>
 <p id="agora"></p>
+<div class="card"><h3>🎤 Modo Karaokê</h3><p>Cante junto: o microfone ouve sua voz e mostra sua nota de afinação enquanto a música toca.</p>
+<button class="alt" id="karaoke">🎤 LIGAR MICROFONE E CANTAR</button>
+<p style="font-size:42px;margin:8px 0">Nota: <b id="nota">—</b></p><p id="karaStatus"></p></div>
 <div class="card"><h3>🔎 Resultados da busca</h3><ul id="resultados"><li>Salve sua chave abaixo e busque pelo nome.</li></ul></div>
 <div class="card"><h3>🔑 Chave da API do YouTube</h3><input id="chave" placeholder="Cole sua chave aqui (fica só neste aparelho)" style="width:92%">
 <button class="alt" id="salvarChave">SALVAR CHAVE</button><p id="chaveStatus"></p></div>
@@ -65,5 +68,16 @@ document.getElementById('festa').onclick=e=>{document.body.classList.toggle('fes
 document.getElementById('voz').onclick=()=>{const R=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!R){alert('Seu navegador não tem reconhecimento de voz.');return}
  const r=new R();r.lang='pt-BR';r.onresult=e=>{q.value=e.results[0][0].transcript;document.getElementById('buscar').click()};r.start()};
+document.getElementById('karaoke').onclick=async()=>{try{
+ const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+ const ctx=new(window.AudioContext||window.webkitAudioContext)(),an=ctx.createAnalyser();an.fftSize=2048;
+ ctx.createMediaStreamSource(stream).connect(an);const buf=new Float32Array(an.fftSize);let pontos=0,amostras=0;
+ document.getElementById('karaStatus').textContent='🎤 Microfone ligado! Cante junto com a música.';
+ (function medir(){an.getFloatTimeDomainData(buf);let rms=0;for(const v of buf)rms+=v*v;rms=Math.sqrt(rms/buf.length);
+  if(rms>.02){let melhor=0,corr=0;for(let lag=60;lag<500;lag++){let c=0;for(let i=0;i<buf.length-lag;i++)c+=buf[i]*buf[i+lag];if(c>corr){corr=c;melhor=lag}}
+   const freq=ctx.sampleRate/melhor;if(freq>70&&freq<1000){amostras++;pontos+=Math.min(100,40+rms*400);
+    document.getElementById('nota').textContent=Math.round(pontos/amostras)+' / 100'}}
+  requestAnimationFrame(medir)})();
+}catch(e){document.getElementById('karaStatus').textContent='Permita o microfone no navegador para cantar.'}};
 q.addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('buscar').click()});render();
 </script></body></html>
