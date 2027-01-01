@@ -53,8 +53,11 @@ async function buscarApi(termo){const chave=localStorage.getItem('yt_chave');if(
  const d=await r.json();if(!d.items)return false;
  document.getElementById('resultados').innerHTML=d.items.map(v=>'<li><img src="'+v.snippet.thumbnails.default.url+'" style="vertical-align:middle;border-radius:8px"> '+v.snippet.title+
  ' <button class="mini alt" data-res="'+v.id.videoId+'" data-tit="'+v.snippet.title.replace(/"/g,'')+'">▶️ Tocar</button>'+
- ' <button class="mini" data-resfila="'+v.id.videoId+'" data-tit="'+v.snippet.title.replace(/"/g,'')+'">➕ Fila</button></li>').join('');
+ ' <button class="mini" data-resfila="'+v.id.videoId+'" data-tit="'+v.snippet.title.replace(/"/g,'')+'">➕ Fila</button>'+
+ ' <button class="mini" data-reskaraoke="'+v.id.videoId+'" data-tit="'+v.snippet.title.replace(/"/g,'')+'">🎤 Karaokê</button></li>').join('');
  document.querySelectorAll('[data-res]').forEach(b=>b.onclick=()=>{fila.push({id:b.dataset.res,titulo:b.dataset.tit});salvar();render();tocarIdx(fila.length-1)});
+ document.querySelectorAll('[data-reskaraoke]').forEach(b=>b.onclick=()=>{fila.push({id:b.dataset.reskaraoke,titulo:b.dataset.tit});salvar();render();tocarIdx(fila.length-1);
+ document.getElementById('karaoke').scrollIntoView({behavior:'smooth'});document.getElementById('karaoke').click()});
  document.querySelectorAll('[data-resfila]').forEach(b=>b.onclick=()=>{fila.push({id:b.dataset.resfila,titulo:b.dataset.tit});salvar();render()});
  return true}
 document.getElementById('buscar').onclick=async()=>{const id=idDe(q.value);if(id)return adicionar(true);
