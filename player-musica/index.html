@@ -1,0 +1,28 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Player de Músicas AV</title><style>body{margin:0;font-family:system-ui;background:#0b1e3a;color:#fff;padding:16px;text-align:center}
+h1{color:#7ee2a0}input{width:min(640px,92%);padding:14px;border-radius:99px;border:0;font-size:16px}
+button{background:#e62117;color:#fff;border:0;border-radius:99px;padding:14px 20px;font-weight:900;font-size:15px;margin:6px}
+button.alt{background:#22c55e;color:#062b14}#player{width:min(860px,100%);aspect-ratio:16/9;border:0;border-radius:16px;background:#000;margin-top:12px}
+.card{max-width:860px;margin:14px auto;background:#12294d;border-radius:16px;padding:16px;text-align:left}li{margin:8px 0;cursor:pointer}</style></head><body>
+<h1>🎵 Player de Músicas AV</h1><p>Busque a música, toque aqui e o som sai na caixinha Bluetooth pareada com o celular.</p>
+<input id="q" placeholder="Nome da música ou cole o link do YouTube"><br>
+<button id="buscar">🔎 BUSCAR NO YOUTUBE</button><button id="tocar" class="alt">▶️ TOCAR LINK COLADO</button>
+<iframe id="player" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+<div class="card"><h3>🔊 Parear a caixinha de som</h3><ol>
+<li>Ligue a caixinha e deixe em modo de pareamento (segure o botão Bluetooth).</li>
+<li>No celular: Configurações → Bluetooth → toque no nome da caixinha.</li>
+<li>Com ela conectada, qualquer música desta página toca nela automaticamente.</li></ol>
+<p>O pareamento é feito pelo celular — o navegador não conecta Bluetooth de áudio direto, mas depois de pareado o som vai pra caixinha.</p></div>
+<div class="card"><h3>🎶 Minhas músicas salvas</h3><ul id="lista"></ul></div>
+<script>
+const q=document.getElementById('q'),pl=document.getElementById('player');
+function idDe(t){const m=t.match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/);return m?m[1]:(/^[\w-]{11}$/.test(t.trim())?t.trim():null)}
+function tocar(id,titulo){pl.src='https://www.youtube.com/embed/'+id+'?autoplay=1&rel=0';
+ let s=JSON.parse(localStorage.getItem('player_av')||'[]');if(!s.find(x=>x.id===id)){s.unshift({id,titulo:titulo||id});localStorage.setItem('player_av',JSON.stringify(s.slice(0,30)));render()}}
+function render(){const s=JSON.parse(localStorage.getItem('player_av')||'[]');document.getElementById('lista').innerHTML=s.length?s.map(x=>'<li data-id="'+x.id+'">▶️ '+x.titulo+'</li>').join(''):'<li>Nenhuma ainda. Cole um link e toque.</li>';
+ document.querySelectorAll('#lista li[data-id]').forEach(li=>li.onclick=()=>tocar(li.dataset.id,li.textContent.slice(3)))}
+document.getElementById('buscar').onclick=()=>{const id=idDe(q.value);if(id)return tocar(id,q.value);
+ window.open('https://www.youtube.com/results?search_query='+encodeURIComponent(q.value),'_blank')};
+document.getElementById('tocar').onclick=()=>{const id=idDe(q.value);if(id)tocar(id,q.value);else alert('Cole o link completo do vídeo do YouTube.')};
+q.addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('buscar').click()});render();
+</script></body></html>
