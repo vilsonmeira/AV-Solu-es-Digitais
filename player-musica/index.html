@@ -22,9 +22,9 @@ li{margin:9px 0}.tocando{color:#7ee2a0;font-weight:900}.mini{padding:5px 11px;fo
 <div class="card"><h3>🔊 Parear a caixinha</h3><ol><li>Ligue a caixinha em modo pareamento.</li>
 <li>Celular: Configurações → Bluetooth → nome da caixinha.</li><li>Conectada, tudo aqui toca nela.</li></ol></div>
 <script>
-let yt=null,fila=JSON.parse(localStorage.getItem('player_fila')||'[]'),atual=-1,repetir=false,aleatorio=false;
+let yt=null,ytPronto=false,pendente=null,fila=JSON.parse(localStorage.getItem('player_fila')||'[]'),atual=-1,repetir=false,aleatorio=false;
 const q=document.getElementById('q');
-function onYouTubeIframeAPIReady(){yt=new YT.Player('player',{events:{onStateChange:e=>{if(e.data===YT.PlayerState.ENDED)proxima()}}})}
+function onYouTubeIframeAPIReady(){yt=new YT.Player('player',{height:'100%',width:'100%',events:{onReady:()=>{ytPronto=true;if(pendente)yt.loadVideoById(pendente)},onStateChange:e=>{if(e.data===YT.PlayerState.ENDED)proxima()}}})}
 function idDe(t){const m=t.match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/);return m?m[1]:(/^[\w-]{11}$/.test(t.trim())?t.trim():null)}
 function salvar(){localStorage.setItem('player_fila',JSON.stringify(fila))}
 function render(){document.getElementById('lista').innerHTML=fila.length?fila.map((x,i)=>
@@ -34,7 +34,7 @@ function render(){document.getElementById('lista').innerHTML=fila.length?fila.ma
  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{fila.splice(+b.dataset.del,1);salvar();render()})}
 function tocarIdx(i){if(i<0||i>=fila.length)return;atual=i;const x=fila[i];
  document.getElementById('agora').textContent='🎵 Tocando: '+x.titulo;
- if(yt&&yt.loadVideoById)yt.loadVideoById(x.id);render()}
+ if(ytPronto&&yt.loadVideoById)yt.loadVideoById(x.id);else{pendente=x.id;document.getElementById('player').innerHTML='<iframe width="100%" height="100%" src="https://www.youtube.com/embed/'+x.id+'?autoplay=1&rel=0&enablejsapi=1" allow="autoplay; encrypted-media" allowfullscreen style="border:0;border-radius:16px"></iframe>'}render()}
 function proxima(){if(repetir)return tocarIdx(atual);
  if(aleatorio&&fila.length>1){let n;do{n=Math.floor(Math.random()*fila.length)}while(n===atual);return tocarIdx(n)}
  tocarIdx(atual+1<fila.length?atual+1:0)}
