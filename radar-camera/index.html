@@ -1,0 +1,39 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Radar por Câmera — AV Soluções Digitais</title>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+<style>body{margin:0;font-family:system-ui;background:#0b1e3a;color:#fff}header{padding:14px;text-align:center}h1{margin:0;font-size:24px;color:#7ee2a0}.sub{opacity:.85;font-size:14px}
+#wrap{position:relative;max-width:900px;margin:auto;background:#000}video,canvas{width:100%;display:block}canvas{position:absolute;inset:0;height:100%}
+.panel{max-width:900px;margin:12px auto;padding:14px;background:#12294d;border-radius:16px}button{background:#22c55e;color:#062b14;border:0;border-radius:99px;padding:14px 20px;font-weight:900;font-size:16px;margin:4px}button.alt{background:#f5b52f;color:#3a2a00}
+label{display:block;margin:10px 0 4px;font-weight:700}input[type=range]{width:100%}#status{font-weight:800;color:#ffe477}.warn{background:#5b3a00;padding:10px;border-radius:12px}</style></head><body>
+<header><h1>📷 Radar por Câmera AV</h1><div class="sub">Detecta carro, moto, ônibus e caminhão e estima a velocidade — tudo no seu aparelho, sem enviar imagem pra servidor.</div></header>
+<div id="wrap"><video id="v" autoplay playsinline muted></video><canvas id="c"></canvas></div>
+<div class="panel"><div id="status">Toque em LIGAR CÂMERA para começar.</div>
+<button id="start">📷 LIGAR CÂMERA</button><button id="demo" class="alt">▶️ VER DEMONSTRAÇÃO</button>
+<label>Calibração: quantos metros vale a largura da tela na rua? <span id="calv">20</span> m</label>
+<input id="cal" type="range" min="5" max="60" value="20">
+<p>🚗 Veículos contados: <b id="count">0</b></p>
+<p class="warn">⚠️ Velocidade é <b>estimativa</b> para estudo e contagem de fluxo. Não é radar oficial e não vale para multa. Para medir melhor, ajuste a calibração com uma distância real conhecida na rua.</p></div>
+<script>
+const v=document.getElementById('v'),c=document.getElementById('c'),ctx=c.getContext('2d'),st=document.getElementById('status');
+let model=null,tracks=[],nextId=1,counted=0,demo=false,demoCars=[];
+const nomes={car:'Carro',motorcycle:'Moto',bus:'Ônibus',truck:'Caminhão',bicycle:'Bicicleta'};
+document.getElementById('cal').oninput=e=>document.getElementById('calv').textContent=e.target.value;
+async function loadModel(){if(model)return;st.textContent='Carregando inteligência de detecção…';model=await cocoSsd.load();st.textContent='✅ Pronto! Aponte para a rua.'}
+document.getElementById('start').onclick=async()=>{demo=false;try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});v.srcObject=s;await loadModel();loop()}catch(e){st.textContent='Não consegui abrir a câmera. Permita o acesso à câmera no navegador.'}};
+document.getElementById('demo').onclick=async()=>{demo=true;await loadModel().catch(()=>{});st.textContent='▶️ Demonstração: veículos fictícios para você ver como fica.';demoCars=[{x:60,y:300,vx:90,cls:'car'},{x:500,y:210,vx:-140,cls:'motorcycle'},{x:120,y:150,vx:55,cls:'bus'}];loop()};
+function drawBox(x,y,w,h,label,kmh){ctx.strokeStyle=kmh>60?'#ff9800':'#22ff66';ctx.lineWidth=3;ctx.strokeRect(x,y,w,h);ctx.fillStyle='rgba(0,0,0,.75)';const t=label+' ('+Math.round(kmh)+' km/h)';ctx.font='bold 16px system-ui';ctx.fillRect(x,y-24,ctx.measureText(t).width+12,24);ctx.fillStyle=kmh>60?'#ffb74d':'#7ee2a0';ctx.fillText(t,x+6,y-6)}
+let lastT=performance.now();
+async function loop(){const now=performance.now(),dt=Math.max(.01,(now-lastT)/1000);lastT=now;
+ c.width=v.videoWidth||900;c.height=v.videoHeight||540;ctx.clearRect(0,0,c.width,c.height);
+ const metros=+document.getElementById('cal').value,mPorPx=metros/c.width;let dets=[];
+ if(demo){ctx.fillStyle='#1a2b45';ctx.fillRect(0,0,c.width,c.height);ctx.fillStyle='#33475f';ctx.fillRect(0,c.height*.25,c.width,c.height*.6);
+  demoCars.forEach(d=>{d.x+=d.vx*dt;if(d.x>c.width+80)d.x=-80;if(d.x<-80)d.x=c.width+80;dets.push({bbox:[d.x,d.y,d.cls==='bus'?150:100,55],class:d.cls})});}
+ else if(model&&v.readyState>=2){dets=(await model.detect(v)).filter(d=>nomes[d.class]&&d.score>.45)}
+ const seen=new Set();
+ dets.forEach(d=>{const[x,y,w,h]=d.bbox,cx=x+w/2,cy=y+h/2;let tr=tracks.find(t=>!seen.has(t.id)&&t.cls===d.class&&Math.hypot(t.cx-cx,t.cy-cy)<120);
+  if(!tr){tr={id:nextId++,cls:d.class,cx,cy,kmh:0};tracks.push(tr);counted++;document.getElementById('count').textContent=counted}
+  const distPx=Math.hypot(cx-tr.cx,cy-tr.cy);const kmh=distPx*mPorPx/dt*3.6;tr.kmh=tr.kmh*.6+Math.min(kmh,180)*.4;tr.cx=cx;tr.cy=cy;tr.t=now;seen.add(tr.id);
+  drawBox(x,y,w,h,nomes[d.class],tr.kmh)});
+ tracks=tracks.filter(t=>now-t.t<1500);requestAnimationFrame(loop)}
+</script></body></html>
