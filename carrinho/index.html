@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carrinho de Publicação — Nuvem por Congregação</title>
+<meta name="description" content="Escala do carrinho de publicações por congregação: cada congregação com administrador próprio e escala sincronizada no celular.">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f2f5f3;color:#17211a}
+header{background:#1b5e3b;color:#fff;padding:14px 16px}header h1{margin:0;font-size:20px}header p{margin:4px 0 0;font-size:13px;opacity:.9}
+main{max-width:980px;margin:0 auto;padding:14px}
+.card{background:#fff;border:1px solid #dbe4dd;border-radius:14px;padding:16px;margin:12px 0;box-shadow:0 1px 4px rgba(0,0,0,.05)}
+label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}
+input,select,textarea{width:100%;padding:12px;border:1px solid #b9c8bd;border-radius:10px;font-size:16px;background:#fff}
+button{padding:12px 16px;border:0;border-radius:10px;background:#1b5e3b;color:#fff;font-size:15px;font-weight:700;cursor:pointer;margin:6px 4px 6px 0}
+button.sec{background:#e7efe9;color:#1b5e3b}button.perigo{background:#b3261e}button:disabled{opacity:.5}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.tabs button{background:#e7efe9;color:#1b5e3b}.tabs button.ativo{background:#1b5e3b;color:#fff}
+.msg{padding:12px;border-radius:10px;margin:10px 0;display:none}.msg.erro{background:#fdecea;color:#7a1710;display:block}.msg.ok{background:#e6f4ea;color:#14532d;display:block}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px}th,td{border-bottom:1px solid #e3eae4;padding:8px 6px;text-align:left;vertical-align:top}
+.dia{border:1px solid #dbe4dd;border-radius:12px;padding:10px;margin:8px 0;background:#fff}.dia h3{margin:0 0 6px;font-size:15px}
+.turno{font-size:14px;padding:4px 0}.vazio{color:#8a6d00}.meu{background:#e6f4ea;border-radius:6px;padding:1px 5px;font-weight:700}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.small{font-size:13px;color:#4a5a4e}.badge{display:inline-block;background:#e7efe9;border-radius:20px;padding:2px 10px;font-size:12px;font-weight:700}
+@media print{header,main>*:not(#folha){display:none!important}body{background:#fff}main{max-width:none;padding:0}}
+#folha{display:none;color:#000}#folha h2{font-size:20px;margin:0 0 10px}#folha h3{font-size:18px;margin:14px 0 6px;background:#e7efe9;padding:5px 8px}
+#folha table{font-size:16px}#folha td,#folha th{border:1px solid #999;padding:6px}
+#folha .cal td{vertical-align:top;height:92px;width:14.28%;font-size:11px;padding:4px}
+#folha .cal th{background:#1b5e3b;color:#fff;font-size:13px;text-align:center}
+#folha .cal .num{font-size:15px;font-weight:800}
+#folha .cal .fora{background:#f0f0f0;color:#999}
+#folha .cal b{font-size:12px}
+#folha.modelo-quadro h2{font-size:26px;text-align:center}
+#folha.modelo-quadro table{font-size:19px}#folha.modelo-quadro td{padding:9px 7px}
+#folha.modelo-quadro b{font-size:22px}
+#folha.modelo-calendario h2{font-size:19px}
+@media print{#folha{display:block}}
+</style>
+</head>
+<body>
+<header>
+<h1>🛒 Carrinho de Publicação</h1>
+<p>Nuvem por congregação · versão nuvem-v3 · cada congregação começa em branco, com administrador próprio</p>
+</header>
+<main>
+<div id="msg" class="msg"></div>
+
+<section id="tela-login" class="card">
+<h2>Entrar</h2>
+<p class="small">Entre com o celular cadastrado pelo administrador da sua congregação e sua senha própria. Nenhum nome aparece antes de o celular ser reconhecido.</p>
+<label>Celular com DDD</label><input id="login-celular" inputmode="tel" autocomplete="tel" placeholder="11 99999-9999">
+<label>Senha</label><input id="login-senha" type="password" autocomplete="current-password">
+<div id="login-escolha"></div>
+<button onclick="entrar()">Entrar</button>
+<button class="sec" onclick="mostrar('primeiro')">Primeiro acesso</button>
+<button class="sec" onclick="mostrar('criar')">Criar minha congregação</button>
+<button class="sec" onclick="mostrar('assumir')">Assumir congregação</button>
+<p class="small"><a href="#" onclick="esqueci();return false">Esqueci minha senha</a> · Teste grátis de 7 dias para congregação nova; depois licença a partir de R$ 5,00/30 dias.</p>
+</section>
+
+<section id="tela-primeiro" class="card" style="display:none">
+<h2>Primeiro acesso</h2>
+<p class="small">O administrador cadastrou seu nome e celular. Informe o código da congregação (o administrador te passa) e crie sua senha própria, com 8 ou mais caracteres. O celular identifica você; ele não é a senha.</p>
+<label>Celular com DDD</label><input id="pa-celular" inputmode="tel">
+<label>Código da congregação</label><input id="pa-codigo" style="text-transform:uppercase">
+<label>Crie sua senha (8+)</label><input id="pa-senha" type="password" autocomplete="new-password">
+<button onclick="primeiroAcesso()">Criar senha e entrar</button>
+<button class="sec" onclick="mostrar('login')">Voltar</button>
+</section>
+
+<section id="tela-criar" class="card" style="display:none">
+<h2>Criar minha congregação</h2>
+<p class="small">Nasce com banco em branco: nenhum integrante, nenhuma escala. Você vira o administrador. Locais e horários padrão (seg–sáb, 7h–19h de 2 em 2h) podem ser alterados depois em Configuração.</p>
+<label>Nome da congregação</label><input id="cr-cong" placeholder="Congregação ...">
+<label>Seu nome (administrador)</label><input id="cr-nome">
+<label>Seu celular com DDD</label><input id="cr-celular" inputmode="tel">
+<label>Crie sua senha (8+)</label><input id="cr-senha" type="password" autocomplete="new-password">
+<button onclick="criarCongregacao()">Criar congregação (7 dias grátis)</button>
+<button class="sec" onclick="mostrar('login')">Voltar</button>
+</section>
+
+<section id="tela-assumir" class="card" style="display:none">
+<h2>Assumir congregação</h2>
+<p class="small">Para congregação já cadastrada e ainda sem administrador (ex.: Parque Araribá). Informe o código que você recebeu e crie seu acesso de administrador.</p>
+<label>Código da congregação</label><input id="as-codigo" style="text-transform:uppercase">
+<label>Seu nome (administrador)</label><input id="as-nome">
+<label>Seu celular com DDD</label><input id="as-celular" inputmode="tel">
+<label>Crie sua senha (8+)</label><input id="as-senha" type="password" autocomplete="new-password">
+<button onclick="assumir()">Assumir como administrador</button>
+<button class="sec" onclick="mostrar('login')">Voltar</button>
+</section>
+
+<section id="tela-app" style="display:none">
+<div class="card no-print">
+<h2 id="app-titulo" style="margin:0"></h2>
+<p class="small" id="app-sub"></p>
+<div class="tabs">
+<button data-aba="minha" onclick="aba('minha')">Minha escala</button>
+<button data-aba="escala" onclick="aba('escala')">Escala completa</button>
+<button data-aba="pessoas" id="tab-pessoas" onclick="aba('pessoas')">Pessoas</button>
+<button data-aba="montar" id="tab-montar" onclick="aba('montar')">Montar escala</button>
+<button data-aba="config" id="tab-config" onclick="aba('config')">Configuração</button>
+<button class="sec" onclick="sair()">Sair</button>
+</div>
+<div class="grid">
+<div><label>Mês</label><input type="month" id="mes"></div>
+<div><label>Visão</label><select id="visao"><option value="mes">Mês</option><option value="semana">Semana</option><option value="dia">Dia</option></select></div>
+</div>
+<button class="sec" onclick="carregarEscala()">Atualizar escala</button>
+<label>Modelo de impressão A4</label>
+<select id="modelo-impressao">
+<option value="limpa">1 · Folha limpa (lista do mês, paisagem)</option>
+<option value="calendario">2 · Calendário do mês (grade, paisagem)</option>
+<option value="local">3 · Por local / carrinho (paisagem)</option>
+<option value="pessoa">4 · Por pessoa (escala de cada um, paisagem)</option>
+<option value="quadro">5 · Quadro de avisos (nomes bem grandes, retrato)</option>
+</select>
+<button class="sec" onclick="imprimirFolha()">🖨️ Imprimir A4 / PDF</button>
+<button class="sec" onclick="baixarExcel()">Baixar Excel</button>
+</div>
+
+<div id="aba-minha" class="card"></div>
+<div id="aba-escala" class="card" style="display:none"></div>
+
+<div id="aba-pessoas" class="card no-print" style="display:none">
+<h3>Pessoas da congregação</h3>
+<div id="lista-pessoas" class="scroll"></div>
+<h3>Cadastrar / editar</h3>
+<input type="hidden" id="pe-id">
+<label>Nome</label><input id="pe-nome">
+<label>Celular com DDD</label><input id="pe-celular" inputmode="tel">
+<div class="grid">
+<div><label>Papel</label><select id="pe-papel"><option value="integrante">Integrante</option><option value="admin">Administrador</option></select></div>
+<div><label>Limite no mês</label><input id="pe-limite" type="number" value="8" min="0" max="62"></div>
+<div><label>Férias início</label><input id="pe-ferias-ini" type="date"></div>
+<div><label>Férias fim</label><input id="pe-ferias-fim" type="date"></div>
+</div>
+<label><input type="checkbox" id="pe-ativo" checked style="width:auto"> Ativo</label>
+<button onclick="salvarPessoa()">Salvar pessoa</button>
+<button class="sec" onclick="limparPessoa()">Novo cadastro</button>
+<p class="small">Depois de cadastrar, passe o código da congregação para a pessoa criar a senha dela em “Primeiro acesso”.</p>
+</div>
+
+<div id="aba-montar" class="card no-print" style="display:none">
+<h3>Montar escala do mês</h3>
+<button onclick="gerarMes()">Gerar escala automática do mês</button>
+<button class="perigo" onclick="limparMes()">Limpar escala do mês</button>
+<p class="small">Automática: rodízio justo, respeita férias, limite mensal, dias seg–sáb e horários configurados. Quem está de férias não é escalado.</p>
+<h3>Designar manualmente</h3>
+<div class="grid">
+<div><label>Data</label><input id="de-data" type="date"></div>
+<div><label>Local</label><select id="de-local"></select></div>
+<div><label>Horário</label><select id="de-turno"></select></div>
+<div><label>Pessoa</label><select id="de-pessoa"></select></div>
+</div>
+<button onclick="designar()">Designar</button>
+<div id="lista-designacoes" class="scroll"></div>
+</div>
+
+<div id="aba-config" class="card no-print" style="display:none">
+<h3>Locais e horários</h3>
+<label>Locais (um por linha)</label><textarea id="cfg-locais" rows="4"></textarea>
+<label>Horários (um por linha, ex.: 07-09)</label><textarea id="cfg-horarios" rows="4"></textarea>
+<label>Dias de funcionamento</label><div id="cfg-dias"></div>
+<label>Vagas por horário/local</label><input id="cfg-vagas" type="number" min="1" max="6" value="2">
+<button onclick="salvarConfig()">Salvar configuração</button>
+<h3>Licença</h3>
+<p class="small" id="licenca-info"></p>
+<label>Código de licença</label><input id="lic-codigo" style="text-transform:uppercase">
+<button onclick="ativarLicenca()">Ativar licença</button>
+<a href="https://wa.me/5511910592208?text=Ol%C3%A1%2C%20Vilson!%20Quero%20assinar%20o%20Carrinho%20de%20Publica%C3%A7%C3%A3o." target="_blank" rel="noopener"><button class="sec" type="button">Assinar no WhatsApp</button></a>
+<h3>Backup e migração</h3>
+<button class="sec" onclick="exportarBackup()">Baixar backup (JSON)</button>
+<label>Importar backup do app antigo (pessoas)</label><input type="file" id="imp-arquivo" accept=".json,application/json">
+<button class="sec" onclick="importarBackup()">Importar pessoas do backup</button>
+<h3>Minha senha</h3>
+<label>Senha atual</label><input id="ts-atual" type="password">
+<label>Nova senha (8+)</label><input id="ts-nova" type="password">
+<button class="sec" onclick="trocarSenha()">Trocar senha</button>
+</div>
+</section>
+
+<section id="folha"></section>
+</main>
+<script>
+var SUPABASE_URL='https://zeejleodbzmtvtowwhaq.supabase.co';
+var SUPABASE_KEY='sb_publishable_vMyY7rBOPp2blqEnrkRZJQ_NDuQ1btd';
+var token=localStorage.getItem('carrinho_nuvem_token')||'';
+var eu=null,euId=null,pessoas=[],escala=[],config={locais:[],horarios:[],dias_semana:[1,2,3,4,5,6],vagas_por_turno:2};
+function $(id){return document.getElementById(id)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function msg(t,ok){var m=$('msg');m.textContent=t||'';m.className='msg '+(t?(ok?'ok':'erro'):'');window.scrollTo(0,0)}
+async function rpc(fn,args){
+  var r=await fetch(SUPABASE_URL+'/rest/v1/rpc/'+fn,{method:'POST',
+    headers:{'apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY,'Content-Type':'application/json'},
+    body:JSON.stringify(args||{})});
+  var d=await r.json().catch(function(){return{}});
+  if(!r.ok) throw new Error(d.message||('Erro '+r.status));
+  return d;
+}
+function mostrar(t){['login','primeiro','criar','assumir'].forEach(function(x){$('tela-'+x).style.display=x===t?'block':'none'});msg('')}
+function esqueci(){msg('Peça ao administrador da sua congregação para apagar sua senha em Pessoas. Depois crie outra em “Primeiro acesso” com o código da congregação. Ajuda: WhatsApp 11 91059-2208.',true)}
+async function entrar(congId){
+  try{
+    var d=await rpc('carrinho_login',{p_celular:$('login-celular').value,p_senha:$('login-senha').value,p_congregacao_id:congId||null});
+    if(d.escolher){$('login-escolha').innerHTML='<label>Escolha a congregação</label>'+d.congregacoes.map(function(c){
+      return '<button class="sec" onclick="entrar(\''+c.id+'\')">'+esc(c.nome)+'</button>'}).join('');msg(d.msg,true);return}
+    if(!d.ok){msg(d.msg);if(d.primeiro_acesso)mostrar('primeiro');return}
+    token=d.token;localStorage.setItem('carrinho_nuvem_token',token);await abrirApp();
+  }catch(e){msg('Não consegui entrar: '+e.message)}
+}
+async function primeiroAcesso(){
+  try{var d=await rpc('carrinho_primeiro_acesso',{p_celular:$('pa-celular').value,p_codigo:$('pa-codigo').value,p_senha:$('pa-senha').value});
+    if(!d.ok)return msg(d.msg);token=d.token;localStorage.setItem('carrinho_nuvem_token',token);await abrirApp();
+  }catch(e){msg(e.message)}
+}
+async function criarCongregacao(){
+  try{var d=await rpc('carrinho_criar_congregacao',{p_congregacao:$('cr-cong').value,p_nome:$('cr-nome').value,p_celular:$('cr-celular').value,p_senha:$('cr-senha').value});
+    if(!d.ok)return msg(d.msg);token=d.token;localStorage.setItem('carrinho_nuvem_token',token);await abrirApp();
+    msg('Congregação criada em branco! Código para os integrantes criarem a senha: '+d.codigo_acesso,true);
+  }catch(e){msg(e.message)}
+}
+async function assumir(){
+  try{var d=await rpc('carrinho_assumir_congregacao',{p_codigo:$('as-codigo').value,p_nome:$('as-nome').value,p_celular:$('as-celular').value,p_senha:$('as-senha').value});
+    if(!d.ok)return msg(d.msg);token=d.token;localStorage.setItem('carrinho_nuvem_token',token);await abrirApp();
+    msg('Você assumiu a '+d.congregacao+'. Código para os integrantes: '+d.codigo_acesso,true);
+  }catch(e){msg(e.message)}
+}
+function sair(){token='';localStorage.removeItem('carrinho_nuvem_token');$('tela-app').style.display='none';mostrar('login')}
+async function abrirApp(){
+  var info=await rpc('carrinho_nuvem_info',{p_token:token});
+  if(!info.ok){sair();msg(info.msg);return}
+  eu=info;config=info.config||config;
+  ['login','primeiro','criar','assumir'].forEach(function(x){$('tela-'+x).style.display='none'});
+  $('tela-app').style.display='block';
+  $('app-titulo').textContent=info.congregacao;
+  var fim=info.licenca_ate&&new Date(info.licenca_ate)>new Date()?('Licença até '+new Date(info.licenca_ate).toLocaleDateString('pt-BR'))
+    :(info.liberado?('Teste grátis até '+new Date(info.trial_ate).toLocaleDateString('pt-BR')):'Teste encerrado — ative a licença para editar');
+  $('app-sub').innerHTML=esc(info.nome)+' · '+(info.papel==='admin'?'Administrador':'Integrante (somente leitura)')+' · '+esc(fim)
+    +(info.codigo_acesso?' · Código da congregação: <b>'+esc(info.codigo_acesso)+'</b>':'');
+  $('licenca-info').textContent=fim+'. Planos: 30 dias R$ 5,00 · 60 dias R$ 9,50 · 120 dias R$ 18,00 · 240 dias R$ 34,00 · 12 meses R$ 48,00.';
+  var admin=info.papel==='admin';
+  ['tab-pessoas','tab-montar','tab-config'].forEach(function(id){$(id).style.display=admin?'':'none'});
+  if(!$('mes').value){var h=new Date();$('mes').value=h.getFullYear()+'-'+String(h.getMonth()+1).padStart(2,'0')}
+  if(!$('de-data').value)$('de-data').value=new Date().toISOString().slice(0,10);
+  preencherConfig();await carregarPessoas();await carregarEscala();aba('minha');
+}
+function aba(a){
+  ['minha','escala','pessoas','montar','config'].forEach(function(x){$('aba-'+x).style.display=x===a?'block':'none'});
+  document.querySelectorAll('[data-aba]').forEach(function(b){b.classList.toggle('ativo',b.dataset.aba===a)});
+}
+function anoMes(){var v=$('mes').value.split('-');return{ano:+v[0],mes:+v[1]}}
+async function carregarPessoas(){
+  var d=await rpc('carrinho_pessoas',{p_token:token});if(!d.ok)return msg(d.msg);
+  pessoas=d.itens||[];
+  $('de-pessoa').innerHTML=pessoas.filter(function(p){return p.ativo}).map(function(p){
+    return '<option value="'+p.id+'">'+esc(p.nome)+'</option>'}).join('');
+  $('lista-pessoas').innerHTML=pessoas.length?'<table><tr><th>Nome</th><th>Celular</th><th>Papel</th><th>Senha</th><th></th></tr>'+
+    pessoas.map(function(p){return '<tr><td>'+esc(p.nome)+(p.ativo?'':' (inativo)')+
+      (p.ferias_inicio?'<br><span class="small">Férias '+esc(p.ferias_inicio)+' a '+esc(p.ferias_fim)+'</span>':'')+
+      '</td><td>'+esc(p.celular||'—')+'</td><td>'+esc(p.papel)+'</td><td>'+(p.tem_senha?'criada':'aguardando 1º acesso')+'</td>'+
+      '<td><button class="sec" onclick="editarPessoa(\''+p.id+'\')">Editar</button>'+
+      '<button class="sec" onclick="resetarSenha(\''+p.id+'\')">Apagar senha</button>'+
+      '<button class="perigo" onclick="excluirPessoa(\''+p.id+'\')">Excluir</button></td></tr>'}).join('')+'</table>'
+    :'<p class="small">Nenhuma pessoa ainda. Cadastre a primeira abaixo — o banco começa em branco.</p>';
+}
+function editarPessoa(id){var p=pessoas.find(function(x){return x.id===id});if(!p)return;
+  $('pe-id').value=p.id;$('pe-nome').value=p.nome;$('pe-celular').value=p.celular||'';$('pe-papel').value=p.papel;
+  $('pe-limite').value=p.limite_mes;$('pe-ferias-ini').value=p.ferias_inicio||'';$('pe-ferias-fim').value=p.ferias_fim||'';
+  $('pe-ativo').checked=!!p.ativo;window.scrollTo(0,document.body.scrollHeight)}
+function limparPessoa(){['pe-id','pe-nome','pe-celular','pe-ferias-ini','pe-ferias-fim'].forEach(function(id){$(id).value=''});$('pe-limite').value=8;$('pe-ativo').checked=true}
+async function salvarPessoa(){
+  try{var d=await rpc('carrinho_pessoa_salvar',{p_token:token,p_id:$('pe-id').value||null,p_nome:$('pe-nome').value,
+    p_celular:$('pe-celular').value,p_papel:$('pe-papel').value,p_limite:+$('pe-limite').value||8,
+    p_ferias_inicio:$('pe-ferias-ini').value||null,p_ferias_fim:$('pe-ferias-fim').value||null,p_ativo:$('pe-ativo').checked});
+    if(!d.ok)return msg(d.msg);msg('Pessoa salva.',true);limparPessoa();await carregarPessoas();
+  }catch(e){msg(e.message)}
+}
+async function excluirPessoa(id){if(!confirm('Excluir esta pessoa e suas designações?'))return;
+  var d=await rpc('carrinho_pessoa_excluir',{p_token:token,p_id:id});
+  msg(d.ok?'Pessoa excluída.':(d.msg||'Não excluiu.'),d.ok);await carregarPessoas();await carregarEscala()}
+async function resetarSenha(id){var d=await rpc('carrinho_resetar_senha',{p_token:token,p_pessoa_id:id});
+  msg(d.msg||(d.ok?'Senha apagada.':''),d.ok);await carregarPessoas()}
+async function carregarEscala(){try{
+  if(!$('mes').value)return msg('Escolha o mês.');
+  var am=anoMes();var d=await rpc('carrinho_escala',{p_token:token,p_ano:am.ano,p_mes:am.mes});
+  if(!d.ok)return msg(d.msg);escala=d.itens||[];euId=d.eu||euId;config=d.config||config;preencherConfig();renderEscala();
+}catch(e){msg('Não consegui carregar a escala: '+e.message)}}
+function fmtData(s){var p=s.split('-');return p[2]+'/'+p[1]+'/'+p[0]}
+function nomeDia(s){return['domingo','segunda','terça','quarta','quinta','sexta','sábado'][new Date(s+'T12:00:00').getDay()]}
+function renderEscala(){
+  var visao=$('visao').value,hoje=new Date(),am=anoMes();
+  var ancora=(hoje.getFullYear()===am.ano&&hoje.getMonth()+1===am.mes)?hoje:new Date(am.ano,am.mes-1,1);
+  var hojeStr=ancora.getFullYear()+'-'+String(ancora.getMonth()+1).padStart(2,'0')+'-'+String(ancora.getDate()).padStart(2,'0');
+  function filtrar(lista){
+    if(visao==='dia')return lista.filter(function(x){return x.data===hojeStr});
+    if(visao==='semana'){var ini=new Date(ancora);ini.setDate(ancora.getDate()-ancora.getDay());
+      var fim=new Date(ini);fim.setDate(ini.getDate()+7);
+      return lista.filter(function(x){var d=new Date(x.data+'T12:00:00');return d>=ini&&d<fim})}
+    return lista;
+  }
+  function agrupar(lista){
+    var por={};lista.forEach(function(x){(por[x.data]=por[x.data]||[]).push(x)});
+    var datas=Object.keys(por).sort();
+    if(!datas.length)return '<p class="small">Nenhuma designação neste período.</p>';
+    return datas.map(function(data){
+      var itens=por[data].slice().sort(function(a,b){return(a.local+a.turno+a.nome).localeCompare(b.local+b.turno+b.nome)});
+      return '<div class="dia"><h3>'+fmtData(data)+' · '+nomeDia(data)+'</h3>'+itens.map(function(x){
+        var meu=euId&&x.pessoa_id===euId;
+        return '<div class="turno">🕐 '+esc(x.turno.replace('-','h–')+'h')+' · '+esc(x.local)+' — <span class="'+(meu?'meu':'')+'">'+esc(x.nome)+'</span></div>'}).join('')+'</div>'}).join('');
+  }
+  var minhas=escala.filter(function(x){return euId?x.pessoa_id===euId:x.nome===eu.nome});
+  $('aba-minha').innerHTML='<h3>Minha escala</h3>'+agrupar(filtrar(minhas));
+  $('aba-escala').innerHTML='<h3>Escala completa (somente leitura)</h3>'+agrupar(filtrar(escala));
+  $('lista-designacoes').innerHTML=escala.length?'<h3>Designações do mês</h3><table><tr><th>Data</th><th>Horário</th><th>Local</th><th>Nome</th><th></th></tr>'+
+    escala.map(function(x){return '<tr><td>'+fmtData(x.data)+'</td><td>'+esc(x.turno)+'</td><td>'+esc(x.local)+'</td><td>'+esc(x.nome)+
+      '</td><td><button class="perigo" onclick="removerDesignacao(\''+x.id+'\')">Remover</button></td></tr>'}).join('')+'</table>':'';
+}
+async function gerarMes(){try{var am=anoMes();
+  if(!confirm('Gerar escala automática de '+am.mes+'/'+am.ano+'? Completa as vagas vazias sem apagar as existentes.'))return;
+  var d=await rpc('carrinho_gerar_mes',{p_token:token,p_ano:am.ano,p_mes:am.mes});
+  msg(d.ok?('Escala gerada: '+d.designacoes+' designações novas; '+d.vagas_sem_pessoa+' vagas ficaram sem pessoa (cadastre mais integrantes ou aumente limites).'):d.msg,d.ok);
+  await carregarEscala()}catch(e){msg(e.message)}}
+async function limparMes(){try{var am=anoMes();if(!confirm('Apagar todas as designações de '+am.mes+'/'+am.ano+'?'))return;
+  var d=await rpc('carrinho_limpar_mes',{p_token:token,p_ano:am.ano,p_mes:am.mes});
+  msg(d.ok?('Removidas '+d.removidas+' designações.'):d.msg,d.ok);await carregarEscala()}catch(e){msg(e.message)}}
+async function designar(){try{
+  var d=await rpc('carrinho_designar',{p_token:token,p_data:$('de-data').value,p_turno:$('de-turno').value,
+    p_local:$('de-local').value,p_pessoa_id:$('de-pessoa').value});
+  msg(d.ok?'Designação salva.':d.msg,d.ok);await carregarEscala()}catch(e){msg(e.message)}}
+async function removerDesignacao(id){var d=await rpc('carrinho_remover_designacao',{p_token:token,p_id:id});
+  msg(d.ok?'Designação removida.':(d.msg||''),d.ok);await carregarEscala()}
+function preencherConfig(){
+  var nomes=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'],dias=config.dias_semana||[1,2,3,4,5,6];
+  $('cfg-dias').innerHTML=nomes.map(function(n,i){
+    return '<label style="display:inline-block;margin-right:10px"><input type="checkbox" class="cfg-dia" value="'+i+'"'+(dias.indexOf(i)>=0?' checked':'')+' style="width:auto"> '+n+'</label>'}).join('');
+  $('cfg-locais').value=(config.locais||[]).join('\n');
+  $('cfg-horarios').value=(config.horarios||[]).join('\n');
+  $('cfg-vagas').value=config.vagas_por_turno||2;
+  $('de-local').innerHTML=(config.locais||[]).map(function(l){return '<option>'+esc(l)+'</option>'}).join('');
+  $('de-turno').innerHTML=(config.horarios||[]).map(function(h){return '<option>'+esc(h)+'</option>'}).join('');
+}
+async function salvarConfig(){
+  var cfg={locais:$('cfg-locais').value.split('\n').map(function(s){return s.trim()}).filter(Boolean),
+    horarios:$('cfg-horarios').value.split('\n').map(function(s){return s.trim()}).filter(Boolean),
+    dias_semana:Array.prototype.map.call(document.querySelectorAll('.cfg-dia:checked'),function(c){return +c.value}),vagas_por_turno:+$('cfg-vagas').value||2};
+  var d=await rpc('carrinho_salvar_config',{p_token:token,p_config:cfg});
+  msg(d.ok?'Configuração salva.':d.msg,d.ok);if(d.ok){config=d.config||cfg;preencherConfig();await carregarEscala()}}
+async function ativarLicenca(){var d=await rpc('carrinho_ativar_licenca',{p_token:token,p_codigo:$('lic-codigo').value});
+  msg(d.ok?('Licença ativa até '+new Date(d.expira_em).toLocaleDateString('pt-BR')):(d.msg||'Código inválido.'),d.ok);
+  if(d.ok)await abrirApp()}
+async function trocarSenha(){var d=await rpc('carrinho_trocar_senha',{p_token:token,p_atual:$('ts-atual').value,p_nova:$('ts-nova').value});
+  msg(d.ok?'Senha trocada.':d.msg,d.ok)}
+function baixar(nome,conteudo,tipo){var a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([conteudo],{type:tipo}));a.download=nome;a.click()}
+async function exportarBackup(){var d=await rpc('carrinho_exportar_backup',{p_token:token});
+  if(!d.ok)return msg(d.msg);baixar('backup-carrinho-nuvem.json',JSON.stringify(d,null,2),'application/json');
+  msg('Backup baixado.',true)}
+async function importarBackup(){
+  var f=$('imp-arquivo').files[0];if(!f)return msg('Escolha o arquivo de backup do app antigo.');
+  try{var dados=JSON.parse(await f.text());
+    var d=await rpc('carrinho_importar_backup',{p_token:token,p_dados:dados});
+    msg(d.ok?(d.pessoas+' pessoas importadas. '+d.msg):d.msg,d.ok);await carregarPessoas();
+  }catch(e){msg('Arquivo inválido: '+e.message)}
+}
+function modeloAtual(){return ($('modelo-impressao')&&$('modelo-impressao').value)||'limpa'}
+function tituloFolha(){var am=anoMes();
+  return '<h2>'+esc(eu.congregacao)+' — Carrinho de Publicação '+String(am.mes).padStart(2,'0')+'/'+am.ano+'</h2>'}
+function agruparTurnos(){
+  var por={};
+  escala.forEach(function(x){var k=x.data+'|'+x.local+'|'+x.turno;(por[k]=por[k]||[]).push(x.nome)});
+  return Object.keys(por).sort().map(function(k){var p=k.split('|');
+    return {data:p[0],local:p[1],turno:p[2],nomes:por[k]}});
+}
+function folhaLimpa(){
+  var linhas=agruparTurnos().map(function(t){
+    return '<tr><td>'+fmtData(t.data)+'</td><td>'+esc(nomeDia(t.data))+'</td><td>'+esc(t.turno)+'</td><td>'+esc(t.local)+'</td><td><b>'+t.nomes.map(esc).join(' · ')+'</b></td></tr>'}).join('');
+  return tituloFolha()+'<table><tr><th>Data</th><th>Dia</th><th>Horário</th><th>Local</th><th>Designados</th></tr>'+linhas+'</table>';
+}
+function folhaCalendario(){
+  var am=anoMes(),primeiro=new Date(am.ano,am.mes-1,1),ultimo=new Date(am.ano,am.mes,0).getDate();
+  var porDia={};
+  agruparTurnos().forEach(function(t){(porDia[t.data]=porDia[t.data]||[]).push(t)});
+  var celulas=[],i;
+  for(i=0;i<primeiro.getDay();i++)celulas.push('<td class="fora"></td>');
+  for(var d=1;d<=ultimo;d++){
+    var ds=am.ano+'-'+String(am.mes).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+    var itens=(porDia[ds]||[]).map(function(t){
+      return '<div>'+esc(t.turno)+' '+esc(t.local)+'<br><b>'+t.nomes.map(esc).join(' · ')+'</b></div>'}).join('');
+    celulas.push('<td><span class="num">'+d+'</span>'+itens+'</td>');
+  }
+  while(celulas.length%7)celulas.push('<td class="fora"></td>');
+  var linhas='';
+  for(i=0;i<celulas.length;i+=7)linhas+='<tr>'+celulas.slice(i,i+7).join('')+'</tr>';
+  return tituloFolha()+'<table class="cal"><tr><th>Domingo</th><th>Segunda</th><th>Terça</th><th>Quarta</th><th>Quinta</th><th>Sexta</th><th>Sábado</th></tr>'+linhas+'</table>';
+}
+function folhaPorLocal(){
+  var locais=[];
+  escala.forEach(function(x){if(locais.indexOf(x.local)<0)locais.push(x.local)});
+  locais.sort();
+  return tituloFolha()+locais.map(function(local){
+    var linhas=agruparTurnos().filter(function(t){return t.local===local}).map(function(t){
+      return '<tr><td>'+fmtData(t.data)+'</td><td>'+esc(nomeDia(t.data))+'</td><td>'+esc(t.turno)+'</td><td><b>'+t.nomes.map(esc).join(' · ')+'</b></td></tr>'}).join('');
+    return '<h3>'+esc(local)+'</h3><table><tr><th>Data</th><th>Dia</th><th>Horário</th><th>Designados</th></tr>'+linhas+'</table>';
+  }).join('');
+}
+function folhaPorPessoa(){
+  var nomes=[];
+  escala.forEach(function(x){if(nomes.indexOf(x.nome)<0)nomes.push(x.nome)});
+  nomes.sort(function(a,b){return a.localeCompare(b,'pt-BR')});
+  return tituloFolha()+nomes.map(function(nome){
+    var linhas=escala.filter(function(x){return x.nome===nome})
+      .sort(function(a,b){return (a.data+a.turno+a.local).localeCompare(b.data+b.turno+b.local)})
+      .map(function(x){return '<tr><td>'+fmtData(x.data)+'</td><td>'+esc(nomeDia(x.data))+'</td><td>'+esc(x.turno)+'</td><td>'+esc(x.local)+'</td></tr>'}).join('');
+    return '<h3>'+esc(nome)+'</h3><table><tr><th>Data</th><th>Dia</th><th>Horário</th><th>Local</th></tr>'+linhas+'</table>';
+  }).join('');
+}
+function folhaQuadro(){
+  var linhas=agruparTurnos().map(function(t){
+    return '<tr><td>'+fmtData(t.data)+'<br>'+esc(nomeDia(t.data))+'</td><td>'+esc(t.turno)+'</td><td>'+esc(t.local)+'</td><td><b>'+t.nomes.map(esc).join('<br>')+'</b></td></tr>'}).join('');
+  return tituloFolha()+'<table><tr><th>Data</th><th>Horário</th><th>Local</th><th>Designados</th></tr>'+linhas+'</table>';
+}
+function folhaHTML(modelo){
+  modelo=modelo||modeloAtual();
+  if(modelo==='calendario')return folhaCalendario();
+  if(modelo==='local')return folhaPorLocal();
+  if(modelo==='pessoa')return folhaPorPessoa();
+  if(modelo==='quadro')return folhaQuadro();
+  return folhaLimpa();
+}
+function imprimirFolha(){
+  if(!escala.length)return msg('Nenhuma designação neste mês para imprimir.');
+  var modelo=modeloAtual(),folha=$('folha');
+  folha.className='modelo-'+modelo;
+  folha.innerHTML=folhaHTML(modelo);
+  var st=document.getElementById('page-style');
+  if(!st){st=document.createElement('style');st.id='page-style';document.head.appendChild(st)}
+  st.textContent='@page{size:A4 '+(modelo==='quadro'?'portrait':'landscape')+';margin:10mm}';
+  try{localStorage.setItem('carrinho_modelo_impressao',modelo)}catch(e){}
+  window.print();
+}
+function baixarExcel(){if(!escala.length)return msg('Nenhuma designação neste mês para o Excel.');var am=anoMes();
+  baixar('Programacao_Carrinho_'+modeloAtual()+'_'+am.ano+'_'+String(am.mes).padStart(2,'0')+'.xls',
+    '<html><head><meta charset="UTF-8"></head><body>'+folhaHTML()+'</body></html>','application/vnd.ms-excel');
+  msg('Excel baixado no modelo escolhido.',true)}
+try{var _mi=localStorage.getItem('carrinho_modelo_impressao');if(_mi)$('modelo-impressao').value=_mi}catch(e){}
+$('visao').addEventListener('change',renderEscala);
+$('mes').addEventListener('change',carregarEscala);
+if(token)abrirApp().catch(function(){sair()});
+</script>
+</body>
+</html>
