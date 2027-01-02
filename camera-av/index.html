@@ -1,0 +1,30 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Câmera AV — sua câmera sem mensalidade</title>
+<style>body{font-family:Arial,sans-serif;background:#0b1e3a;color:#fff;margin:0;padding:16px}h1{text-align:center;color:#5eead4}
+.card{background:#12294d;border-radius:14px;padding:16px;margin:14px auto;max-width:640px;line-height:1.55}
+input{width:100%;padding:12px;border-radius:8px;border:0;font-size:16px;box-sizing:border-box;margin:6px 0}
+button{width:100%;padding:15px;border:0;border-radius:12px;font-size:17px;font-weight:bold;background:#14b8a6;color:#04211d;cursor:pointer}
+img{width:100%;border-radius:10px;background:#000;min-height:180px}li{margin:8px 0}.aviso{color:#fcd34d}</style></head><body>
+<h1>📷 Câmera AV</h1><p style="text-align:center">Sua câmera PIX-LINK funcionando sem pagar nuvem</p>
+<div class="card"><h3>1️⃣ Gravação grátis no cartão</h3><ol>
+<li>Desliga a câmera da tomada.</li><li>Coloca um cartão microSD (32GB, classe 10) na entradinha da câmera.</li>
+<li>Liga de novo e espera 1 minuto.</li><li>No aplicativo PIX-LINK CAM: abre a câmera → engrenagem ⚙️ → <b>Armazenamento</b> → formata o cartão.</li>
+<li>Ativa <b>gravação contínua</b> ou <b>por movimento</b>. Pronto: grava de graça, sem nuvem.</li></ol>
+<p class="aviso">⚠️ Quando a tela de nuvem aparecer, toca no X ou volta — nunca precisa pagar pra gravar no cartão.</p></div>
+<div class="card"><h3>2️⃣ Ver a câmera aqui</h3>
+<p>Se a câmera mostrar endereço de foto/vídeo na rede da casa (RTSP ou JPG), cola aqui. Fica só neste aparelho.</p>
+<input id="url" placeholder="Ex.: http://192.168.0.50/snapshot.jpg">
+<button id="ver">👀 VER CÂMERA</button><p id="status"></p><img id="foto" alt="Imagem da câmera">
+<p>Foto atualiza a cada 2 segundos. Vídeo RTSP o navegador não abre direto — pra isso usa o aplicativo da câmera ou me pede a ponte.</p></div>
+<div class="card"><h3>3️⃣ Achar o endereço da câmera</h3><ol>
+<li>Celular e câmera no mesmo Wi-Fi.</li><li>Abre a página do roteador (192.168.0.1) → dispositivos conectados.</li>
+<li>Procura um nome tipo PIX-LINK ou HCAM e anota o IP (192.168.0.XX).</li>
+<li>Testa no navegador: http://IP-da-camera — se abrir página da câmera, me manda print que eu monto o acesso direto.</li></ol></div>
+<script>
+const u=document.getElementById('url'),img=document.getElementById('foto'),st=document.getElementById('status');let timer=null;
+u.value=localStorage.getItem('camera_av_url')||'';
+document.getElementById('ver').onclick=()=>{const v=u.value.trim();if(!v)return st.textContent='Cola o endereço da câmera primeiro.';
+localStorage.setItem('camera_av_url',v);clearInterval(timer);
+const tick=()=>{img.src=v+(v.includes('?')?'&':'?')+'t='+Date.now()};tick();timer=setInterval(tick,2000);
+st.textContent='Atualizando a foto a cada 2 segundos…';img.onerror=()=>st.textContent='Não carregou. Confere se o celular está no mesmo Wi-Fi da câmera e se o endereço está certo.';};
+</script></body></html>
