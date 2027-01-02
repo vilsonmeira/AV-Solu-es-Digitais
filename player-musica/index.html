@@ -48,10 +48,12 @@ document.getElementById('filaBtn').onclick=()=>adicionar(false);
 document.getElementById('salvarChave').onclick=()=>{localStorage.setItem('yt_chave',document.getElementById('chave').value.trim());
  document.getElementById('chaveStatus').textContent='✅ Chave salva neste aparelho. Agora busque pelo nome da música.'};
 if(localStorage.getItem('yt_chave'))document.getElementById('chaveStatus').textContent='✅ Chave já salva neste aparelho.';
-async function buscarApi(termo){let r=await fetch('/api/buscar?q='+encodeURIComponent(termo));if(r.ok){const d=await r.json();mostrarResultados(d.itens.map(i=>({id:{videoId:i.id},snippet:{title:i.titulo,channelTitle:i.canal,thumbnails:{medium:{url:i.capa}}}})));return true}
+async function buscarApi(termo){let r=await fetch('/api/buscar?q='+encodeURIComponent(termo));if(r.ok){const d=await r.json();renderResultados(d.itens.map(i=>({id:{videoId:i.id},snippet:{title:i.titulo,channelTitle:i.canal,thumbnails:{default:{url:i.capa}}}})));return true}
  const chave=localStorage.getItem('yt_chave');if(!chave)return false;
  r=await fetch('https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=10&q='+encodeURIComponent(termo)+'&key='+chave);
  const d=await r.json();if(!d.items)return false;
+ renderResultados(d.items);return true}
+function renderResultados(items){const d={items};
  document.getElementById('resultados').innerHTML=d.items.map(v=>'<li><img src="'+v.snippet.thumbnails.default.url+'" style="vertical-align:middle;border-radius:8px"> '+v.snippet.title+
  ' <button class="mini alt" data-res="'+v.id.videoId+'" data-tit="'+v.snippet.title.replace(/"/g,'')+'">▶️ Tocar</button>'+
  ' <button class="mini" data-resfila="'+v.id.videoId+'" data-tit="'+v.snippet.title.replace(/"/g,'')+'">➕ Fila</button>'+
