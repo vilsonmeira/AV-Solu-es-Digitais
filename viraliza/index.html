@@ -1,0 +1,38 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Viraliza Aí — AV Soluções Digitais</title>
+<style>body{font-family:Arial,sans-serif;background:#0b1e3a;color:#fff;margin:0;padding:16px}h1{text-align:center}
+.card{background:#12294d;border-radius:14px;padding:16px;margin:14px auto;max-width:640px}
+label{display:block;margin:12px 0 4px;font-weight:bold}select,input,textarea{width:100%;padding:12px;border-radius:8px;border:0;font-size:16px;box-sizing:border-box}
+button{width:100%;padding:16px;border:0;border-radius:12px;font-size:18px;font-weight:bold;margin-top:14px;cursor:pointer}
+#gerar{background:#ffcf3f}#copiar{background:#25d366;color:#fff}#zap{background:#128c7e;color:#fff}
+#saida{white-space:pre-wrap;background:#fff;color:#111;border-radius:10px;padding:14px;margin-top:14px;min-height:60px}</style></head><body>
+<h1>🔥 Viraliza Aí</h1><p style="text-align:center">Gerador de postagens prontas pra divulgar seus aplicativos</p>
+<div class="card">
+<label>Aplicativo</label><select id="app">
+<option value="Carrinho de Publicação|https://av-solucoes-digitais.vercel.app/carrinho/|escala do carrinho direto no celular, folha do mês pronta pra imprimir">🛒 Carrinho de Publicação</option>
+<option value="Player de Músicas AV|https://av-solucoes-digitais.vercel.app/player-musica/|busca música, monta fila, toca na caixinha Bluetooth e tem modo karaokê com nota">🎵 Player de Músicas AV</option>
+<option value="Hortifruti PDV|https://av-solucoes-digitais.vercel.app/hortifruti-pdv/|caixa completo com cupom no WhatsApp do cliente e controle de estoque">🥬 Hortifruti PDV</option>
+<option value="ATENDIVOX|https://atendivox.vercel.app|fluxo de atendimento em clínica com chamada por voz e fila organizada">🏥 ATENDIVOX</option>
+<option value="Futebol de Carros|https://futebol-carros-av-vsm13.vercel.app/|jogo de futebol com carros, turbo e partida de 2 minutos">🚗⚽ Futebol de Carros</option>
+<option value="Radar por Câmera AV|https://av-solucoes-digitais.vercel.app/radar-camera/|detecta carros e motos pela câmera e estima a velocidade">📷 Radar por Câmera AV</option>
+<option value="Meus Projetos AV|https://av-solucoes-digitais.vercel.app/projetos.html|todos os aplicativos e sistemas da AV Soluções Digitais num lugar só">💻 Meus Projetos AV</option>
+</select>
+<label>Estilo do texto</label><select id="estilo"><option value="0">🔥 Chamativo</option><option value="1">❓ Pergunta pra comentar</option><option value="2">🎁 Teste grátis</option></select>
+<button id="gerar">GERAR POSTAGEM</button>
+<div id="saida">Escolha o aplicativo e toque em GERAR POSTAGEM 👆</div>
+<button id="copiar">📋 COPIAR TEXTO</button>
+<button id="zap">💬 MANDAR NO WHATSAPP</button>
+</div>
+<script>
+let texto='';
+document.getElementById('gerar').onclick=()=>{
+ const[nome,link,desc]=document.getElementById('app').value.split('|');
+ const e=document.getElementById('estilo').value;
+ const tags='#AVSolucoesDigitais #VilsonMeira #Apps #Automacao #Tecnologia';
+ if(e=='0')texto=`🔥 VOCÊ PRECISA CONHECER ISSO!\n\n${nome}: ${desc}.\n\n👉 Teste agora: ${link}\n\nComenta aqui o que achou e compartilha com quem precisa! 🙌\n\n${tags}`;
+ if(e=='1')texto=`❓ Pergunta sincera: você já testou o ${nome}?\n\nÉ ${desc}.\n\n👉 ${link}\n\nComenta SIM ou NÃO e marca alguém que vai gostar! 👇\n\n${tags}`;
+ if(e=='2')texto=`🎁 TESTE GRÁTIS POR 7 DIAS!\n\n${nome} — ${desc}.\n\nSem compromisso: entra, testa e me conta o que achou.\n\n👉 ${link}\n\nCompartilha pra ajudar! 🙏\n\n${tags}`;
+ document.getElementById('saida').textContent=texto;};
+document.getElementById('copiar').onclick=async()=>{if(!texto)return alert('Gere a postagem primeiro');await navigator.clipboard.writeText(texto);alert('Texto copiado! Cola no Facebook, Instagram ou onde quiser.');};
+document.getElementById('zap').onclick=()=>{if(!texto)return alert('Gere a postagem primeiro');window.open('https://wa.me/?text='+encodeURIComponent(texto),'_blank');};
+</script></body></html>
