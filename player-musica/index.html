@@ -1,5 +1,5 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Player de Músicas AV</title><script src="https://www.youtube.com/iframe_api"></script>
+<title>Player de Músicas AV</title><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0b1e3a"><script src="https://www.youtube.com/iframe_api"></script>
 <style>body{margin:0;font-family:system-ui;background:#0b1e3a;color:#fff;padding:16px;text-align:center;transition:background .5s}
 body.festa{background:linear-gradient(135deg,#3b0764,#831843,#713f12)}h1{color:#7ee2a0}
 input{width:min(640px,92%);padding:14px;border-radius:99px;border:0;font-size:16px}
@@ -8,7 +8,7 @@ button.alt{background:#22c55e;color:#062b14}button.ctl{background:#1e3a5f;font-s
 #player{width:min(860px,100%);aspect-ratio:16/9;border:0;border-radius:16px;background:#000;margin-top:10px}
 .card{max-width:860px;margin:14px auto;background:#12294dcc;border-radius:16px;padding:16px;text-align:left}
 li{margin:9px 0}.tocando{color:#7ee2a0;font-weight:900}.mini{padding:5px 11px;font-size:13px}</style></head><body>
-<h1>🎵 Player de Músicas AV</h1><p>Busque, monte a fila e o som sai na caixinha Bluetooth pareada com o celular.</p>
+<h1>🎵 Player de Músicas AV</h1><button class="alt" id="instalar" style="display:none">📱 INSTALAR APP NO CELULAR</button><p>Busque, monte a fila e o som sai na caixinha Bluetooth pareada com o celular.</p>
 <input id="q" placeholder="Nome da música ou cole o link do YouTube"><br>
 <button id="buscar">🔎 BUSCAR NO YOUTUBE</button><button id="tocar" class="alt">▶️ TOCAR LINK</button><button id="filaBtn" class="alt">➕ ADICIONAR À FILA</button><button id="voz">🎤 FALAR</button>
 <div id="player"></div>
@@ -83,4 +83,4 @@ document.getElementById('karaoke').onclick=async()=>{try{
   requestAnimationFrame(medir)})();
 }catch(e){document.getElementById('karaStatus').textContent='Permita o microfone no navegador para cantar.'}};
 q.addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('buscar').click()});render();
-</script></body></html>
+</script><script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");let bip=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault();bip=e;document.getElementById("instalar").style.display="inline-block"});document.getElementById("instalar").onclick=async()=>{if(bip){bip.prompt();await bip.userChoice;bip=null}};</script></body></html>
