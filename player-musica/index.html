@@ -18,7 +18,7 @@ li{margin:9px 0}.tocando{color:#7ee2a0;font-weight:900}.mini{padding:5px 11px;fo
 <div class="card"><h3>🎤 Modo Karaokê</h3><p>Cante junto: o microfone ouve sua voz e mostra sua nota de afinação enquanto a música toca.</p>
 <button class="alt" id="karaoke">🎤 LIGAR MICROFONE E CANTAR</button>
 <p style="font-size:42px;margin:8px 0">Nota: <b id="nota">—</b></p><p id="karaStatus"></p><p><a href="https://vilsonmeira.github.io/Karaok-Vilson/" target="_blank" style="color:#7ee2a0;font-weight:900">🎤 Abrir o Karaokê Vilson completo</a></p></div>
-<div class="card"><h3>🔎 Resultados da busca</h3><ul id="resultados"><li>Salve sua chave abaixo e busque pelo nome.</li></ul></div>
+<div class="card"><h3>🔎 Resultados da busca</h3><ul id="resultados"><li>Busque pelo nome da música aqui em cima.</li></ul></div>
 <div class="card"><h3>🔑 Chave da API do YouTube</h3><input id="chave" placeholder="Cole sua chave aqui (fica só neste aparelho)" style="width:92%">
 <button class="alt" id="salvarChave">SALVAR CHAVE</button><p id="chaveStatus"></p></div>
 <div class="card"><h3>🎶 Fila de músicas</h3><ul id="lista"></ul></div>
@@ -48,8 +48,9 @@ document.getElementById('filaBtn').onclick=()=>adicionar(false);
 document.getElementById('salvarChave').onclick=()=>{localStorage.setItem('yt_chave',document.getElementById('chave').value.trim());
  document.getElementById('chaveStatus').textContent='✅ Chave salva neste aparelho. Agora busque pelo nome da música.'};
 if(localStorage.getItem('yt_chave'))document.getElementById('chaveStatus').textContent='✅ Chave já salva neste aparelho.';
-async function buscarApi(termo){const chave=localStorage.getItem('yt_chave');if(!chave)return false;
- const r=await fetch('https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=10&q='+encodeURIComponent(termo)+'&key='+chave);
+async function buscarApi(termo){let r=await fetch('/api/buscar?q='+encodeURIComponent(termo));if(r.ok){const d=await r.json();mostrarResultados(d.itens.map(i=>({id:{videoId:i.id},snippet:{title:i.titulo,channelTitle:i.canal,thumbnails:{medium:{url:i.capa}}}})));return true}
+ const chave=localStorage.getItem('yt_chave');if(!chave)return false;
+ r=await fetch('https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=10&q='+encodeURIComponent(termo)+'&key='+chave);
  const d=await r.json();if(!d.items)return false;
  document.getElementById('resultados').innerHTML=d.items.map(v=>'<li><img src="'+v.snippet.thumbnails.default.url+'" style="vertical-align:middle;border-radius:8px"> '+v.snippet.title+
  ' <button class="mini alt" data-res="'+v.id.videoId+'" data-tit="'+v.snippet.title.replace(/"/g,'')+'">▶️ Tocar</button>'+
